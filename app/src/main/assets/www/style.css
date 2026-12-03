@@ -1,0 +1,18 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #151a2e; color: #e8eaf2; font: 15px/1.45 system-ui, sans-serif }
+header { position: sticky; top: 0; background: #151a2e; padding: 8px; border-bottom: 1px solid #2c3350 }
+.top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px }
+button { background: #242b47; color: inherit; border: 0; border-radius: 8px; padding: 8px 10px; font: inherit }
+button.on { background: #e8b64c; color: #151a2e }
+input { width: 100%; padding: 10px; border-radius: 8px; border: 0; background: #242b47; color: inherit; font: inherit }
+nav { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px }
+nav button { flex: 1; white-space: nowrap }
+main { padding: 8px }
+.card { background: #1e2440; border-radius: 10px; padding: 10px; margin-bottom: 8px }
+.head { display: flex; gap: 10px; align-items: center }
+.head img { width: 40px; height: 40px; border-radius: 6px }
+small { color: #9aa3c0; display: block }
+p { margin: 8px 0 0; white-space: pre-line }
+.pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 8px }
+.pick button { padding: 4px }
+.pick img { width: 100%; display: block }

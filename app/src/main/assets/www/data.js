@@ -1,0 +1,112 @@
+// Đọc file dữ liệu TFT của CommunityDragon. Dùng chung cho app và test.
+(function (root) {
+  const COMPONENTS = ['BFSword', 'RecurveBow', 'NeedlesslyLargeRod', 'TearOfTheGoddess', 'ChainVest',
+    'NegatronCloak', 'GiantsBelt', 'SparringGloves', 'Spatula', 'FryingPan'].map(n => 'TFT_Item_' + n);
+
+  // Một số khoá trong dữ liệu bị băm FNV-1a, dạng {1a2b3c4d}
+  function hash(s) {
+    let h = 0x811c9dc5;
+    for (const c of s.toLowerCase()) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+    return '{' + h.toString(16).padStart(8, '0') + '}';
+  }
+  function lookup(vars, name) {
+    const wanted = name.toLowerCase(), hashed = hash(name);
+    for (const key in vars) if (key.toLowerCase() === wanted || key === hashed) return vars[key];
+  }
+  const round = n => String(Math.round(n * 100) / 100);
+
+  function text(desc, vars) {
+    return String(desc || '')
+      .replace(/@([^@]+)@/g, (_, expr) => {
+        const [name, factor] = expr.split('*');
+        let v = lookup(vars || {}, name);
+        if (v === undefined) return '?';
+        const k = factor ? Number(factor) : 1;
+        if (Array.isArray(v)) {
+          const stars = v.slice(1, 4).map(x => round(x * k));
+          return new Set(stars).size === 1 ? stars[0] : stars.join('/');
+        }
+        return typeof v === 'number' ? round(v * k) : String(v);
+      })
+      .replace(/<br\s*\/?>|<\/?(row|li|rules)[^>]*>/gi, '\n')
+      .replace(/<[^>]*>|%i:[^%]*%|\{\{[^}]*\}\}/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/\(\s*\)/g, '')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\s*\n\s*/g, '\n')
+      .trim();
+  }
+
+  const image = path => path
+    ? 'https://raw.communitydragon.org/latest/game/' + path.toLowerCase().replace(/\.(tex|dds)$/, '.png')
+    : '';
+
+  function currentSet(raw) {
+    const sets = (raw.setData || []).filter(s => s.mutator === 'TFTSet' + s.number && s.champions.length);
+    sets.sort((a, b) => b.number - a.number);
+    if (!sets.length) throw new Error('Không tìm thấy mùa hiện tại trong dữ liệu');
+    return sets[0];
+  }
+
+  function parse(raw) {
+    const set = currentSet(raw);
+    const byName = new Map(raw.items.map(i => [i.apiName, i]));
+    const pick = names => (names || []).map(n => byName.get(n)).filter(Boolean);
+    const pool = set.items && set.items.length ? pick(set.items) : raw.items;
+    const named = i => i.name && !/^(tft_|game_)/i.test(i.name);
+    const item = i => ({ id: i.apiName, name: i.name, icon: image(i.icon), desc: text(i.desc, i.effects) });
+
+    const champions = set.champions
+      .filter(c => c.name && c.traits && c.traits.length && c.cost >= 1 && c.cost <= 7)
+      .map(c => {
+        const a = c.ability || {};
+        const vars = Object.fromEntries((a.variables || []).map(v => [v.name, v.value]));
+        return {
+          name: c.name, cost: c.cost, traits: c.traits, icon: image(c.tileIcon || c.squareIcon || c.icon),
+          stats: c.stats || {}, skill: a.name || '', desc: text(a.desc, vars)
+        };
+      })
+      .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi'));
+
+    const traits = set.traits.filter(t => t.name).map(t => ({
+      name: t.name,
+      icon: image(t.icon),
+      // Phần mô tả theo mốc cần biến của từng mốc, nên hiển thị riêng từng dòng
+      desc: text(String(t.desc || '').replace(/<(row|expandRow)>[\s\S]*?<\/\1>/gi, ''), (t.effects[0] || {}).variables),
+      levels: levels(t),
+      champions: champions.filter(c => c.traits.includes(t.name)).map(c => c.name)
+    })).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+
+    const components = COMPONENTS.map(id => byName.get(id)).filter(Boolean).map(item);
+    const seen = new Set();
+    const recipes = pool
+      .filter(i => named(i) && i.composition && i.composition.length === 2 &&
+        i.composition.every(c => COMPONENTS.includes(c)))
+      // Ưu tiên đồ ghép chuẩn (TFT_Item_) hơn bản của chế độ khác
+      .sort((a, b) => b.apiName.startsWith('TFT_Item_') - a.apiName.startsWith('TFT_Item_'))
+      .filter(i => {
+        const key = [...i.composition].sort().join('+');
+        return !seen.has(key) && seen.add(key);
+      })
+      .map(i => Object.assign(item(i), { from: i.composition }));
+
+    const augmentList = set.augments && set.augments.length
+      ? pick(set.augments)
+      : raw.items.filter(i => i.apiName.startsWith('TFT' + set.number + '_Augment'));
+    const augments = augmentList.filter(named).map(item).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+
+    function levels(t) {
+      const row = (String(t.desc || '').match(/<(row|expandRow)>([\s\S]*?)<\/\1>/i) || [])[2];
+      return (t.effects || []).map(e => ({
+        units: e.minUnits,
+        desc: row ? text(row, Object.assign({ MinUnits: e.minUnits }, e.variables)) : ''
+      }));
+    }
+
+    return { set: set.number, champions, traits, components, recipes, augments };
+  }
+
+  const api = { parse, text, hash };
+  if (typeof module !== 'undefined') module.exports = api;
+  else root.TFT = api;
+})(this);
