@@ -5,7 +5,8 @@ Gợi ý đồ và đội hình được tạo theo quy tắc (`advice.js`), kh�
 
 ## Cài đặt
 Mở mục **Releases** trên điện thoại, tải `tft-helper.apk` rồi cài.
-Mỗi bản build ký bằng khoá debug khác nhau: gỡ bản cũ trước khi cài bản mới.
+APK được ký bằng khoá cố định lưu trong GitHub Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`).
+Nếu đang cài bản ký bằng khoá khác, gỡ nó một lần trước khi cài.
 
 ## Dữ liệu
 Lấy từ [CommunityDragon](https://raw.communitydragon.org/latest/cdragon/tft/). Sau bản vá, bấm **Cập nhật dữ liệu**.

@@ -20,7 +20,21 @@ jobs:
         run: curl -fsSL --retry 3 -o app/src/main/assets/tft.json https://raw.communitydragon.org/latest/cdragon/tft/vi_vn.json
       - name: Kiểm tra với dữ liệu thật
         run: node tools/test.js app/src/main/assets/tft.json
+      - name: Chuẩn bị khoá ký
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::Chưa có secret KEYSTORE_BASE64, APK dùng khoá tạm"
+          else
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/key.p12"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/key.p12" >> "$GITHUB_ENV"
+          fi
       - run: gradle :app:assembleDebug
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      - name: In dấu vân tay khoá ký
+        run: $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk
       - name: Đính kèm APK vào trang Actions
         uses: actions/upload-artifact@v4
         with:
