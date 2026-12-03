@@ -49,6 +49,22 @@
     return sets[0];
   }
 
+  // Mã bậc lõi trong dữ liệu: 1 Bạc, 2 Vàng, 3 Kim Cương
+  const TIERS = { '{d11fd6d5}': 1, '{ce1fd21c}': 2, '{cf1fd3af}': 3 };
+  const tier = tags => (tags || []).map(t => TIERS[t]).find(Boolean) || 0;
+
+  // Vai trò suy ra từ chỉ số và mô tả kỹ năng
+  function role(c) {
+    const s = c.stats || {}, desc = (c.ability || {}).desc || '';
+    const physical = desc.includes('sát thương vật lý') || !desc.includes('sát thương phép');
+    if (s.range <= 1) {
+      const frontline = (c.traits || []).some(t => ['Dũng Sĩ', 'Vệ Quân', 'Tiên Phong', 'Đấu Sĩ'].includes(t));
+      if (s.initialMana >= 20 || (frontline && !c.traits.includes('Tàn Phá'))) return 'tank';
+      return physical ? 'adMelee' : 'apMelee';
+    }
+    return physical ? 'adRange' : 'apRange';
+  }
+
   function parse(raw) {
     const set = currentSet(raw);
     const byName = new Map(raw.items.map(i => [i.apiName, i]));
@@ -64,7 +80,7 @@
         const vars = Object.fromEntries((a.variables || []).map(v => [v.name, v.value]));
         return {
           name: c.name, cost: c.cost, traits: c.traits, icon: image(c.tileIcon || c.squareIcon || c.icon),
-          stats: c.stats || {}, skill: a.name || '', desc: text(a.desc, vars)
+          stats: c.stats || {}, role: role(c), skill: a.name || '', desc: text(a.desc, vars)
         };
       })
       .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi'));
@@ -94,8 +110,8 @@
     const augmentList = set.augments && set.augments.length
       ? pick(set.augments)
       : raw.items.filter(i => i.apiName.startsWith('TFT' + set.number + '_Augment'));
-    const unique = new Map(augmentList.filter(named).map(item).map(a => [a.name + a.desc, a]));
-    const augments = [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+    const unique = new Map(augmentList.filter(named).map(i => Object.assign(item(i), { tier: tier(i.tags) })).map(a => [a.name + a.desc, a]));
+    const augments = [...unique.values()].sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name, 'vi'));
 
     // Dòng mô tả thứ i ứng với mốc thứ i; chỉ có expandRow thì dùng chung cho mọi mốc
     function levels(t) {

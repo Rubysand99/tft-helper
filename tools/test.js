@@ -15,9 +15,12 @@ if (process.argv[2]) {
     'Dữ liệu thật không đúng cấu trúc mong đợi');
 } else {
   const d = TFT.parse(require('./sample.js'));
+  assert.strictEqual(d.champions[0].role, 'apRange');
+  assert.strictEqual(d.augments[0].tier, 2);
+  assert.deepStrictEqual(require('../app/src/main/assets/www/advice.js').comps(d), []);
   assert.strictEqual(d.set, 2);
   assert.strictEqual(d.champions.length, 1);
-  assert.strictEqual(d.champions[0].desc, 'Gây 100/150/225 sát thương');
+  assert.strictEqual(d.champions[0].desc, 'Gây 100/150/225 sát thương phép');
   assert.strictEqual(d.traits[0].levels[1].desc, '(4) +40 Giáp');
   assert.strictEqual(d.recipes.length, 1);
   assert.strictEqual(d.augments[0].desc, 'Nhận 25% máu');

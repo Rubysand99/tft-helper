@@ -8,6 +8,14 @@ input { width: 100%; padding: 10px; border-radius: 8px; border: 0; background: #
 nav { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px }
 nav button { flex: 1; white-space: nowrap }
 main { padding: 8px }
+.card[data-go], .row[data-go] { cursor: pointer }
+.row { display: flex; gap: 10px; align-items: center; padding: 8px 0 0 }
+.row img { width: 36px; height: 36px; border-radius: 6px }
+.back { margin-bottom: 8px }
+.filter { display: flex; gap: 6px; margin-bottom: 8px }
+.filter button { flex: 1; padding: 8px 2px }
+h3 { margin: 14px 0 6px; font-size: 15px }
+.t1 { border-left: 4px solid #b8c2cc } .t2 { border-left: 4px solid #e8b64c } .t3 { border-left: 4px solid #b98cff }
 .card { background: #1e2440; border-radius: 10px; padding: 10px; margin-bottom: 8px }
 .head { display: flex; gap: 10px; align-items: center }
 .head img { width: 40px; height: 40px; border-radius: 6px }
@@ -16,3 +24,5 @@ p { margin: 8px 0 0; white-space: pre-line }
 .pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 8px }
 .pick button { padding: 4px }
 .pick img { width: 100%; display: block }
+[hidden] { display: none !important }
+.row img, .head img { flex-shrink: 0 }

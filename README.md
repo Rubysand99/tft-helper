@@ -1,6 +1,7 @@
 # TFT Helper
 
-App Android tra cứu TFT bằng tiếng Việt: tướng, tộc hệ, ghép đồ, lõi, vàng lãi.
+App Android tra cứu TFT bằng tiếng Việt: tướng, tộc hệ, ghép đồ, lõi, đội hình, vàng lãi.
+Gợi ý đồ và đội hình được tạo theo quy tắc (`advice.js`), không dựa trên số liệu thắng thua.
 
 ## Cài đặt
 Mở mục **Releases** trên điện thoại, tải `tft-helper.apk` rồi cài.

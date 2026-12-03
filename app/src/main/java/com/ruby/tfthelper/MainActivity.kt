@@ -52,6 +52,12 @@ class MainActivity : Activity() {
         web.loadUrl("https://$HOST/index.html")
     }
 
+    // Nút Back của máy quay lại trang trước trong app
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun onBackPressed() {
+        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+    }
+
     inner class Bridge {
         @JavascriptInterface
         fun update() {
