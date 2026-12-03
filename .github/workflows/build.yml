@@ -21,6 +21,11 @@ jobs:
       - name: Kiểm tra với dữ liệu thật
         run: node tools/test.js app/src/main/assets/tft.json
       - run: gradle :app:assembleDebug
+      - name: Đính kèm APK vào trang Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: tft-helper-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
       - name: Đăng APK lên Releases
         env:
           GH_TOKEN: ${{ github.token }}
