@@ -14,7 +14,7 @@ module.exports = {
         ability: { name: 'Chiêu', desc: 'Gây <magicDamage>@Damage@</magicDamage> sát thương', variables: [{ name: 'Damage', value: [0, 100, 150, 225, 0, 0, 0] }] }
       }],
       traits: [{
-        name: 'Hộ Vệ', desc: 'Tăng giáp.<br><row>(@MinUnits@) +@Armor@ Giáp</row>',
+        name: 'Hộ Vệ', desc: 'Tăng giáp.\\r\\n<row>(@MinUnits@) +@Armor@ Giáp</row><row>(@MinUnits@) +@Armor@ Giáp</row>',
         effects: [{ minUnits: 2, variables: { Armor: 20 } }, { minUnits: 4, variables: { Armor: 40 } }]
       }]
     }

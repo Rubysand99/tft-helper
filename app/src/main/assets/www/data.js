@@ -20,7 +20,7 @@
       .replace(/@([^@]+)@/g, (_, expr) => {
         const [name, factor] = expr.split('*');
         let v = lookup(vars || {}, name);
-        if (v === undefined) return '?';
+        if (v === undefined) return 'X';
         const k = factor ? Number(factor) : 1;
         if (Array.isArray(v)) {
           const stars = v.slice(1, 4).map(x => round(x * k));
@@ -28,6 +28,7 @@
         }
         return typeof v === 'number' ? round(v * k) : String(v);
       })
+      .replace(/\r|\\n/g, '\n')
       .replace(/<br\s*\/?>|<\/?(row|li|rules)[^>]*>/gi, '\n')
       .replace(/<[^>]*>|%i:[^%]*%|\{\{[^}]*\}\}/g, '')
       .replace(/&nbsp;/g, ' ')
@@ -93,14 +94,21 @@
     const augmentList = set.augments && set.augments.length
       ? pick(set.augments)
       : raw.items.filter(i => i.apiName.startsWith('TFT' + set.number + '_Augment'));
-    const augments = augmentList.filter(named).map(item).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+    const unique = new Map(augmentList.filter(named).map(item).map(a => [a.name + a.desc, a]));
+    const augments = [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
 
+    // Dòng mô tả thứ i ứng với mốc thứ i; chỉ có expandRow thì dùng chung cho mọi mốc
     function levels(t) {
-      const row = (String(t.desc || '').match(/<(row|expandRow)>([\s\S]*?)<\/\1>/i) || [])[2];
-      return (t.effects || []).map(e => ({
-        units: e.minUnits,
-        desc: row ? text(row, Object.assign({ MinUnits: e.minUnits }, e.variables)) : ''
-      }));
+      const desc = String(t.desc || '');
+      const rows = [...desc.matchAll(/<row>([\s\S]*?)<\/row>/gi)].map(m => m[1]);
+      const shared = (desc.match(/<expandRow>([\s\S]*?)<\/expandRow>/i) || [])[1];
+      return (t.effects || []).map((e, i) => {
+        const row = rows[i] || shared;
+        return {
+          units: e.minUnits,
+          desc: row ? text(row, Object.assign({ MinUnits: e.minUnits }, e.variables)) : ''
+        };
+      });
     }
 
     return { set: set.number, champions, traits, components, recipes, augments };

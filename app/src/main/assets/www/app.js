@@ -27,6 +27,7 @@ function render() {
         .filter(x => x[1] != null).map(x => x[0] + ' ' + Math.round(x[1])).join(' · ');
       return card(c.icon, c.name, `${c.cost} vàng · ${c.traits.join(', ')}`, `${stats}\n${c.skill}: ${c.desc}`);
     }).join('');
+    if (html) html = '<p><small>X là số mà nguồn dữ liệu không cung cấp, xem trong game.</small></p>' + html;
   } else if (tab === 1) {
     html = data.traits.filter(t => match(t.name, ...t.champions)).map(t => card(t.icon, t.name,
       'Mốc ' + t.levels.map(l => l.units).join(' / '),
