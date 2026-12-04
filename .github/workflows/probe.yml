@@ -8,29 +8,27 @@ jobs:
     steps:
       - run: |
           cat > p.py <<'PY'
-          import json,re,urllib.request,collections
-          def get(u):
+          import json,urllib.request
+          b='https://ddragon.leagueoflegends.com/cdn/16.23.1/data/'
+          for lang in ['vi_VN']:
+              for n in ['champion','trait','item','augments','queues']:
+                  try: d=json.load(urllib.request.urlopen(b+f'{lang}/tft-{n}.json',timeout=60))
+                  except Exception as e: print('PROBE LOI',n,e); continue
+                  data=d['data']
+                  fields=set()
+                  for x in (data.values() if isinstance(data,dict) else data): fields|=set(x)
+                  print('PROBE',n,len(data),list(d),sorted(fields))
+                  if n=='champion':
+                      print('PROBE champs',json.dumps([(k,v['name'],v.get('cost')) for k,v in data.items()],ensure_ascii=False))
+                  if n=='trait':
+                      print('PROBE traits',json.dumps([(k,v['name']) for k,v in data.items()],ensure_ascii=False))
+                  if n=='item':
+                      for k in [k for k in data if 'InfinityEdge' in k or 'BFSword' in k]: print('PROBE it',json.dumps(data[k],ensure_ascii=False))
+          for u in ['https://raw.communitydragon.org/latest/cdragon/tft/','https://raw.communitydragon.org/pbe/game/','https://raw.communitydragon.org/latest/game/data/maps/shipping/map22/']:
               try:
-                  return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=90))
+                  import re
+                  h=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=60).read().decode()
+                  print('PROBE ls',u,re.findall(r'href="([^"?]+)"',h)[:60])
               except Exception as e: print('PROBE LOI',u,e)
-          v=get('https://ddragon.leagueoflegends.com/api/versions.json')
-          if v:
-              print('PROBE versions',v[:4])
-              for n in ['champion','trait','item','augments']:
-                  d=get(f'https://ddragon.leagueoflegends.com/cdn/{v[0]}/data/vi_VN/tft-{n}.json')
-                  if d:
-                      data=d['data']
-                      c=collections.Counter((re.search(r'(TFT\d+|DA_\d+|Set\d+)',k,re.I) or [None])[0] for k in data)
-                      print('PROBE dd',n,len(data),c.most_common(8))
-                      ks=[k for k in data if re.search(r'19',k)][:3]
-                      for k in ks: print('PROBE sample',k,json.dumps(data[k],ensure_ascii=False)[:600])
-          for ch in ['latest','pbe']:
-              base=f'https://raw.communitydragon.org/{ch}/plugins/rcp-be-lol-game-data/global/default/v1/'
-              for n in ['tftchampions','tftitems','tfttraits','tftsets','tftchampions-teamplanner']:
-                  d=get(base+n+'.json')
-                  if d is not None:
-                      s=json.dumps(d)
-                      print('PROBE',ch,n,len(s),collections.Counter(re.findall(r'TFT(?:Set)?(\d+)_',s)).most_common(5),'19:',len(re.findall(r'(?:TFT|DA_|Set)_?19',s)))
-                      if n=='tftchampions-teamplanner': print('PROBE keys',list(d)[:10])
           PY
           python3 p.py
