@@ -8,27 +8,22 @@ jobs:
     steps:
       - run: |
           cat > p.py <<'PY'
-          import json,urllib.request
-          b='https://ddragon.leagueoflegends.com/cdn/16.23.1/data/'
-          for lang in ['vi_VN']:
-              for n in ['champion','trait','item','augments','queues']:
-                  try: d=json.load(urllib.request.urlopen(b+f'{lang}/tft-{n}.json',timeout=60))
-                  except Exception as e: print('PROBE LOI',n,e); continue
-                  data=d['data']
-                  fields=set()
-                  for x in (data.values() if isinstance(data,dict) else data): fields|=set(x)
-                  print('PROBE',n,len(data),list(d),sorted(fields))
-                  if n=='champion':
-                      print('PROBE champs',json.dumps([(k,v['name'],v.get('cost')) for k,v in data.items()],ensure_ascii=False))
-                  if n=='trait':
-                      print('PROBE traits',json.dumps([(k,v['name']) for k,v in data.items()],ensure_ascii=False))
-                  if n=='item':
-                      for k in [k for k in data if 'InfinityEdge' in k or 'BFSword' in k]: print('PROBE it',json.dumps(data[k],ensure_ascii=False))
-          for u in ['https://raw.communitydragon.org/latest/cdragon/tft/','https://raw.communitydragon.org/pbe/game/','https://raw.communitydragon.org/latest/game/data/maps/shipping/map22/']:
+          import json,urllib.request,re,collections
+          def get(u): return urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=300).read()
+          raw=get('https://raw.communitydragon.org/latest/game/data/maps/shipping/map22/map22.bin.json')
+          d=json.loads(raw)
+          print('PROBE size',len(raw),'objects',len(d))
+          types=collections.Counter(v.get('__type') for v in d.values() if isinstance(v,dict))
+          print('PROBE types',types.most_common(30))
+          s=raw.decode()
+          print('PROBE n19',len(re.findall(r'DA_[A-Za-z_]*19',s)),'TFTSet19',s.count('TFTSet19'))
+          for pat in ['DA_Ahri','DA_19_Ahri','DA_InfinityEdge','DA_Arcanist19','TFTSet19']:
+              hits=[(k,v) for k,v in d.items() if isinstance(v,dict) and pat in json.dumps(v)[:400]]
+              print('PROBE hit',pat,len(hits))
+              for k,v in hits[:3]: print('PROBE obj',k,json.dumps(v)[:1500])
+          for u in ['https://raw.communitydragon.org/latest/game/data/characters/da_19_ahri/','https://raw.communitydragon.org/latest/game/data/characters/']:
               try:
-                  import re
-                  h=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=60).read().decode()
-                  print('PROBE ls',u,re.findall(r'href="([^"?]+)"',h)[:60])
+                  h=get(u).decode(); l=re.findall(r'href="([^"?]+)"',h); print('PROBE ls',u,len(l),[x for x in l if '19' in x][:20])
               except Exception as e: print('PROBE LOI',u,e)
           PY
           python3 p.py
