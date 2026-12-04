@@ -21,7 +21,7 @@ private const val DDRAGON = "https://ddragon.leagueoflegends.com"
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
-    private val dataFile by lazy { File(filesDir, "ddragon.json") }
+    private val dataFile by lazy { File(filesDir, "ddragon-v2.json") }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,6 +82,12 @@ class MainActivity : Activity() {
         for (name in listOf("champion", "trait", "item", "augments")) {
             result.put(name, JSONObject(read("$DDRAGON/cdn/$version/data/vi_VN/tft-$name.json")))
         }
+        // Tên tiếng Anh dùng để ghép dữ liệu bổ sung
+        val english = JSONObject()
+        for (name in listOf("champion", "trait", "item")) {
+            english.put(name, JSONObject(read("$DDRAGON/cdn/$version/data/en_US/tft-$name.json")))
+        }
+        result.put("en", english)
         val temp = File(filesDir, "ddragon.tmp")
         temp.writeText(result.toString())
         check(temp.renameTo(dataFile))

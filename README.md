@@ -9,7 +9,8 @@ APK được ký bằng khoá cố định lưu trong GitHub Secrets (`KEYSTORE_
 Nếu đang cài bản ký bằng khoá khác, gỡ nó một lần trước khi cài.
 
 ## Dữ liệu
-Lấy từ Data Dragon của Riot. Hiện chưa có chỉ số, kỹ năng, tộc hệ của tướng nên tạm tắt gợi ý đồ và đội hình.
+Tên và ảnh lấy từ Data Dragon của Riot. Chỉ số, kỹ năng, tộc hệ, đồ gợi ý nằm trong `set19.js`
+(chép từ nguồn cộng đồng, bản 19.1, không tự cập nhật).
 Công thức ghép trong `recipes.js` mượn từ Mùa 18.
 Hình ảnh cần mạng ở lần xem đầu.
 

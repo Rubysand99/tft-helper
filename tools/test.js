@@ -23,7 +23,20 @@ assert.deepStrictEqual(partial.others.map(i => i.name), ['Khác']);
 assert.deepStrictEqual(partial.augments.map(a => a.name), ['Chung', 'Mới']);
 
 if (process.argv[2]) {
-  const d = TFT.parseDD(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), RECIPES);
+  const raw = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+  const SET19 = require('../app/src/main/assets/www/set19.js');
+  const Advice = require('../app/src/main/assets/www/advice.js');
+  const d = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19);
+  if (d.set === SET19.set) {
+    const missing = d.champions.filter(c => !c.role).map(c => c.name);
+    const described = d.traits.filter(t => t.levels.length).length;
+    console.log('Ghép: thiếu tướng [' + missing + '] tộc hệ có mô tả', described);
+    console.log('Tộc hệ chưa có mô tả:', d.traits.filter(t => !t.levels.length).map(t => t.name).join(', '));
+    console.log('Đồ không khớp:', [...new Set(d.champions.flatMap(c => (c.items || []).filter(x => !x.item).map(x => x.name)))].join(', '));
+    const teams = Advice.comps(d);
+    for (const t of teams) console.log('Đội', t.name, ':', t.units.map(u => u.name).join(', '));
+    assert(!missing.length && described >= 45 && teams.length >= 10, 'Ghép dữ liệu Mùa 19 chưa khớp');
+  }
   const count = {
     champions: d.champions.length, traits: d.traits.length, components: d.components.length,
     recipes: d.recipes.length, others: d.others.length, augments: d.augments.length

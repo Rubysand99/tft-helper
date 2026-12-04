@@ -24,8 +24,11 @@ const champSub = c => [`${c.cost} vàng`, c.traits.join(', ')].filter(Boolean).j
 const champRow = c => row(c.icon, c.name, champSub(c), go('c', c.name));
 const levelText = l => `(${l.units}) ${l.desc.replace(/^\(\d+\)\s*/, '')}`;
 const itemRows = c => Advice.build(data, c).items.map(({ item, reason }) =>
-  row(item.icon, item.name, `${recipeNames(item)}. ${reason}`, go('i', item.id))).join('');
-const NOTE = '<p><small>Gợi ý tự động theo chỉ số và tộc hệ, không phải số liệu thắng thua. Hãy đổi theo trận.</small></p>';
+  row(item.icon, item.name, [item.from ? recipeNames(item) : '', reason].filter(Boolean).join('. '),
+    item.from ? go('i', item.id) : '')).join('');
+const NOTE = '<p><small>Gợi ý tự động theo vai trò và tộc hệ, không phải số liệu thắng thua. Hãy đổi theo trận.</small></p>';
+const SOURCE = '<p><small>Số liệu bản 19.1, chép ngày 4/12/2026 từ nguồn cộng đồng; có thể sai hoặc đã đổi.</small></p>';
+const ITEM_NOTE = '<p><small>3 món được dùng nhiều nhất theo tft.ninja (không phải chắc chắn mạnh nhất).</small></p>';
 
 const DETAILS = {
   c(key) {
@@ -35,11 +38,13 @@ const DETAILS = {
         (c.traits.length ? box('Tộc hệ riêng', c.traits.map(n => row(trait(n).icon, n, '', go('t', n))).join('')) : '');
     }
     const s = c.stats, build = Advice.build(data, c);
-    const stats = [['Máu', s.hp], ['Công', s.damage], ['Giáp', s.armor], ['Kháng phép', s.magicResist], ['Tầm', s.range],
-      ['Năng lượng', s.mana]].filter(x => x[1] != null).map(x => x[0] + ' ' + Math.round(x[1])).join(' · ');
+    const stats = [['Máu', s.hp], ['Công', s.damage], ['Giáp', s.armor], ['Kháng phép', s.magicResist],
+      ['Tốc đánh', s.attackSpeed], ['Tầm', s.range],
+      ['Năng lượng', c.mana && c.mana.map(m => m == null ? '?' : m).join('/')]]
+      .filter(x => x[1] != null).map(x => x.join(' ')).join(' · ');
     return card(c.icon, c.name, champSub(c), `${stats}\n\n${c.skill}: ${c.desc}`) +
-      '<small>X là số mà nguồn dữ liệu không cung cấp, xem trong game.</small>' +
-      box('Đồ nên dùng', `<b>${esc(build.name)}</b><small>${esc(build.why)}</small>${itemRows(c)}${NOTE}`) +
+      SOURCE +
+      box('Đồ nên dùng', `<b>${esc(build.name)}</b><small>${esc(build.why)}</small>${itemRows(c)}${ITEM_NOTE}`) +
       box('Tộc hệ', c.traits.map(n => trait(n)).filter(Boolean)
         .map(t => row(t.icon, t.name, 'Mốc ' + t.levels.map(l => l.units).join(' / '), go('t', t.name))).join(''));
   },
@@ -50,7 +55,8 @@ const DETAILS = {
         (t.champions.length ? box('Tướng sở hữu', t.champions.map(champion).map(champRow).join('')) : '');
     }
     return card(t.icon, t.name, 'Mốc ' + t.levels.map(l => l.units).join(' / '),
-      [t.desc, ...t.levels.filter(l => l.desc).map(levelText)].filter(Boolean).join('\n')) +
+      [t.desc, ...t.levels.filter(l => l.desc).map(levelText)].filter(Boolean).join('\n') || WAIT) +
+      SOURCE +
       box('Tướng thuộc tộc hệ', t.champions.map(champion).map(champRow).join(''));
   },
   a(key) {
@@ -59,8 +65,10 @@ const DETAILS = {
   },
   i(key) {
     const r = data.recipes.find(x => x.id === key);
-    if (data.partial) {
-      return card(r.icon, r.name, recipeNames(r), 'Công thức mượn từ Mùa 18, mô tả hiệu ứng đang chờ cập nhật.');
+    if (data.noItemDesc) {
+      const wanted = data.champions.filter(c => (c.items || []).some(x => x.item && x.item.id === key));
+      return (wanted.length ? box('Tướng hay dùng', wanted.map(champRow).join('')) : '') +
+        card(r.icon, r.name, recipeNames(r), 'Công thức mượn từ Mùa 18, mô tả hiệu ứng đang chờ cập nhật.');
     }
     const users = data.champions.filter(c => Advice.build(data, c).items.some(x => x.item.id === key));
     return card(r.icon, r.name, recipeNames(r), r.desc) +
@@ -126,7 +134,7 @@ function render() {
       (picked.length ? `<button data-clear>Bỏ chọn: ${esc(picked.map(p => names[p]).join(' + '))}</button><p></p>` : '') +
       data.recipes.filter(r => fits(r) && match(r.name, ...r.from.map(f => names[f])))
         .map(r => card(r.icon, r.name, recipeNames(r), '', go('i', r.id))).join('');
-    if (data.partial) {
+    if (data.noItemDesc) {
       html = '<p><small>Công thức mượn từ Mùa 18, có thể khác ở mùa này.</small></p>' + html;
       if (!picked.length) {
         html += '<h3>Trang bị khác (chưa có công thức)</h3>' +
@@ -135,10 +143,10 @@ function render() {
     }
   } else {
     const shown = data.augments.filter(a => (!tierFilter || a.tier === tierFilter) && match(a.name, a.desc));
-    const filter = data.partial ? '<p><small>Chưa có dữ liệu bậc Bạc, Vàng, Kim Cương.</small></p>'
+    const filter = data.noTiers ? '<p><small>Chưa có dữ liệu bậc Bạc, Vàng, Kim Cương.</small></p>'
       : '<div class="filter">' + ['Tất cả', ...TIER.slice(1)].map((n, i) =>
         `<button data-tier="${i}" class="${tierFilter === i ? 'on' : ''}">${n}</button>`).join('') + '</div>';
-    html = filter + shown.map(a => card(a.icon, a.name, data.partial ? '' : 'Lõi ' + TIER[a.tier], '', go('a', a.id), 't' + a.tier)).join('');
+    html = filter + shown.map(a => card(a.icon, a.name, data.noTiers ? '' : 'Lõi ' + TIER[a.tier], '', go('a', a.id), 't' + a.tier)).join('');
   }
   $('list').innerHTML = html || 'Không có kết quả';
 }
@@ -147,8 +155,9 @@ async function load() {
   try {
     const response = await fetch('ddragon.json', { cache: 'no-store' });
     if (!response.ok) throw new Error();
-    data = TFT.parseDD(await response.json(), RECIPES);
-    teams = [];
+    const raw = await response.json();
+    data = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19);
+    teams = data.partial ? [] : Advice.comps(data);
     $('title').textContent = 'TFT Mùa ' + data.set;
     render();
   } catch (e) {

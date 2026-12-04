@@ -176,7 +176,56 @@
     return { partial: true, set, champions, traits, components, recipes, others, augments };
   }
 
-  const api = { parse, parseDD, text, hash };
+  const ROLE = { tank: 'tank', ad_carry: 'adRange', ap_carry: 'apRange', ad_fighter: 'adMelee', ap_fighter: 'apMelee' };
+  const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+
+  // Ghép dữ liệu bổ sung (khoá theo tên tiếng Anh) vào dữ liệu Data Dragon tiếng Việt
+  function enrich(data, raw, extra) {
+    data.noItemDesc = data.noTiers = true;
+    if (!raw.en || data.set !== extra.set) return data;
+    const english = n => {
+      const map = {};
+      for (const x of Object.values(raw.en[n].data)) map[x.id] = x.name;
+      return map;
+    };
+    const keyed = o => new Map(Object.entries(o).map(([k, v]) => [norm(k), v]));
+    const champs = keyed(extra.champions), traits = keyed(extra.traits);
+    const champEn = english('champion'), traitEn = english('trait'), itemEn = english('item');
+
+    const idByName = {};
+    for (const x of Object.values(raw.trait.data)) idByName[x.name] = x.id;
+    const traitName = {};
+    for (const t of data.traits) {
+      const key = norm(traitEn[idByName[t.name]]);
+      traitName[key] = t.name;
+      const more = traits.get(key);
+      if (!more) continue;
+      t.desc = more.desc;
+      t.levels = more.levels.map(([units, desc]) => ({ units, desc }));
+    }
+
+    const items = [...data.components, ...data.recipes, ...data.others];
+    const itemByName = new Map(items.map(i => [norm(itemEn[i.id]), i]));
+    for (const c of data.champions) {
+      const form = (c.name.match(/\((.*)\)$/) || [])[1] || '';
+      const more = champs.get(norm(champEn[c.id] + form));
+      if (!more) continue;
+      c.cost = more.cost;
+      c.role = ROLE[more.role];
+      c.traits = more.traits.map(n => traitName[norm(n)]).filter(Boolean);
+      c.stats = { hp: more.hp, damage: more.ad, armor: more.armor, magicResist: more.mr, attackSpeed: more.as, range: more.range };
+      c.mana = more.mana;
+      c.skill = more.skill;
+      c.desc = more.desc;
+      c.items = more.items.map(n => ({ name: n, item: itemByName.get(norm(n)) }));
+    }
+    for (const t of data.traits) t.champions = data.champions.filter(c => c.traits.includes(t.name)).map(c => c.name);
+    data.champions.sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi'));
+    data.partial = !data.champions.every(c => c.role);
+    return data;
+  }
+
+  const api = { parse, parseDD, enrich, text, hash };
   if (typeof module !== 'undefined') module.exports = api;
   else root.TFT = api;
 })(this);

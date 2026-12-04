@@ -48,8 +48,50 @@
     }
   };
 
+  // Tác dụng của từng món, khoá theo tên tiếng Anh
+  const EFFECTS = {
+    'Adaptive Helm': 'Tăng chống chịu hoặc sức mạnh phép tuỳ vị trí đứng.',
+    "Archangel's Staff": 'Sức mạnh phép tăng dần khi giao tranh kéo dài.',
+    "Bard's Horn of the Traveler": 'Đồ riêng của Bard.',
+    'Bloodthirster': 'Hút máu và tạo lá chắn khi máu thấp.',
+    'Blue Buff': 'Giúp dùng kỹ năng nhiều hơn.',
+    'Crownguard': 'Có lá chắn đầu giao tranh.',
+    'Deathblade': 'Tăng mạnh sát thương vật lý.',
+    'Edge of Night': 'Giúp thoát khỏi sự chú ý của địch khi máu thấp.',
+    'Gargoyle Stoneplate': 'Càng nhiều địch nhắm vào càng trâu.',
+    'Giant Slayer': 'Thêm sát thương, mạnh khi đánh mục tiêu trâu.',
+    "Guinsoo's Rageblade": 'Càng đánh lâu càng nhanh.',
+    'Hand of Justice': 'Vừa tăng sát thương vừa hồi máu.',
+    'Hextech Gunblade': 'Gây sát thương thì hồi máu cho đồng minh.',
+    'Infinity Edge': 'Tăng sát thương vật lý và chí mạng.',
+    'Jeweled Gauntlet': 'Cho kỹ năng khả năng chí mạng.',
+    "Kraken's Fury": 'Sát thương vật lý tăng dần khi đánh liên tục.',
+    'Last Whisper': 'Làm giảm giáp địch.',
+    'Morellonomicon': 'Gây thiêu đốt và giảm hồi máu của địch.',
+    "Protector's Vow": 'Giúp đỡ đòn dùng chiêu sớm và trụ tốt hơn.',
+    "Rabadon's Deathcap": 'Tăng mạnh sức mạnh phép.',
+    'Scroll of the Beast': 'Cuộn giấy riêng của tộc hệ Gu Feng.',
+    'Spear of Shojin': 'Hồi thêm năng lượng khi đánh.',
+    'Spirit Visage': 'Tăng khả năng hồi phục cho đỡ đòn.',
+    "Sterak's Gage": 'Thêm sức chống chịu khi bị mất nhiều máu.',
+    "Striker's Flail": 'Chí mạng giúp tăng thêm sát thương.',
+    'Sunfire Cape': 'Thiêu đốt địch đứng gần.',
+    "Thief's Gloves": 'Cho 2 món đồ ngẫu nhiên mỗi vòng.',
+    "Titan's Resolve": 'Mạnh dần khi giao tranh kéo dài.',
+    'Void Staff': 'Làm giảm kháng phép địch.',
+    "Warmog's Armor": 'Thêm nhiều máu.'
+  };
+
   function build(data, champion) {
     const role = ROLES[champion.role];
+    if (champion.items) {
+      return {
+        name: role.name, why: role.why,
+        items: champion.items.map(x => ({
+          item: x.item || { name: x.name, icon: '' }, reason: EFFECTS[x.name] || ''
+        }))
+      };
+    }
     const items = role.items
       .map(([id, reason]) => ({ item: data.recipes.find(r => r.id === 'TFT_Item_' + id), reason }))
       .filter(x => x.item);
@@ -71,7 +113,7 @@
   // Mỗi đội 8 tướng: lấy một tộc hệ làm lõi rồi bù hàng trước, chủ lực và tộc hệ phụ
   function comps(data) {
     return data.traits.map(main => {
-      const members = data.champions.filter(c => main.champions.includes(c.name));
+      const members = data.champions.filter(c => main.champions.includes(c.name) && c.cost <= 5);
       const units = [];
       const add = c => { if (units.length < 8 && !units.some(u => base(u) === base(c))) units.push(c); };
       members.sort((a, b) => b.cost - a.cost);
@@ -85,7 +127,8 @@
         const before = activeTraits(data, units).length;
         let best, bestScore = -1;
         for (const c of data.champions) {
-          if (units.some(u => base(u) === base(c)) || c.name.startsWith('Lux (')) continue;
+          // Tướng 7 vàng phải mở khoá nên không đưa vào đội gợi ý
+          if (units.some(u => base(u) === base(c)) || c.name.startsWith('Lux (') || c.cost > 5) continue;
           const score = (activeTraits(data, [...units, c]).length - before) * 4 +
             ((needTank && isTank(c)) || (needCarry && !isTank(c)) ? 5 : 0) +
             (c.traits.includes(main.name) ? 2 : 0) + c.cost * 0.5;
