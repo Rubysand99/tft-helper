@@ -11,7 +11,7 @@ Nếu đang cài bản ký bằng khoá khác, gỡ nó một lần trước khi
 ## Dữ liệu
 Tên và ảnh lấy từ Data Dragon của Riot. Chỉ số, kỹ năng, tộc hệ, đồ gợi ý nằm trong `set19.js`
 (chép từ nguồn cộng đồng, bản 19.1, không tự cập nhật).
-Công thức ghép trong `recipes.js` mượn từ Mùa 18.
+Công thức và mô tả đồ ghép Mùa 19 nằm trong `items19.js`; `recipes.js` (Mùa 18) chỉ để dự phòng.
 Hình ảnh cần mạng ở lần xem đầu.
 
 ## Phát triển

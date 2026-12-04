@@ -65,14 +65,10 @@ const DETAILS = {
   },
   i(key) {
     const r = data.recipes.find(x => x.id === key);
-    if (data.noItemDesc) {
-      const wanted = data.champions.filter(c => (c.items || []).some(x => x.item && x.item.id === key));
-      return (wanted.length ? box('Tướng hay dùng', wanted.map(champRow).join('')) : '') +
-        card(r.icon, r.name, recipeNames(r), 'Công thức mượn từ Mùa 18, mô tả hiệu ứng đang chờ cập nhật.');
-    }
-    const users = data.champions.filter(c => Advice.build(data, c).items.some(x => x.item.id === key));
-    return card(r.icon, r.name, recipeNames(r), r.desc) +
-      (users.length ? box('Hợp với', users.map(champRow).join('')) : '');
+    const wanted = data.champions.filter(c => Advice.build(data, c).items.some(x => x.item.id === key));
+    return card(r.icon, r.name, recipeNames(r), r.desc || 'Công thức mượn từ Mùa 18, mô tả hiệu ứng đang chờ cập nhật.') +
+      (data.noItemDesc ? '' : SOURCE) +
+      (wanted.length ? box('Tướng hay dùng', wanted.map(champRow).join('')) : '');
   },
   d(key) {
     const d = teams.find(x => x.name === key);
@@ -134,12 +130,10 @@ function render() {
       (picked.length ? `<button data-clear>Bỏ chọn: ${esc(picked.map(p => names[p]).join(' + '))}</button><p></p>` : '') +
       data.recipes.filter(r => fits(r) && match(r.name, ...r.from.map(f => names[f])))
         .map(r => card(r.icon, r.name, recipeNames(r), '', go('i', r.id))).join('');
-    if (data.noItemDesc) {
-      html = '<p><small>Công thức mượn từ Mùa 18, có thể khác ở mùa này.</small></p>' + html;
-      if (!picked.length) {
-        html += '<h3>Trang bị khác (chưa có công thức)</h3>' +
-          data.others.filter(i => match(i.name)).map(i => card(i.icon, i.name, '')).join('');
-      }
+    if (data.noItemDesc) html = '<p><small>Công thức mượn từ Mùa 18, có thể khác ở mùa này.</small></p>' + html;
+    if (data.others && !picked.length) {
+      html += '<h3>Trang bị khác (chưa có mô tả)</h3>' +
+        data.others.filter(i => match(i.name)).map(i => card(i.icon, i.name, '')).join('');
     }
   } else {
     const shown = data.augments.filter(a => (!tierFilter || a.tier === tierFilter) && match(a.name, a.desc));
@@ -156,7 +150,7 @@ async function load() {
     const response = await fetch('ddragon.json', { cache: 'no-store' });
     if (!response.ok) throw new Error();
     const raw = await response.json();
-    data = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19);
+    data = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19, ITEMS19);
     teams = data.partial ? [] : Advice.comps(data);
     $('title').textContent = 'TFT Mùa ' + data.set;
     render();

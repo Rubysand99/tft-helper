@@ -180,7 +180,7 @@
   const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 
   // Ghép dữ liệu bổ sung (khoá theo tên tiếng Anh) vào dữ liệu Data Dragon tiếng Việt
-  function enrich(data, raw, extra) {
+  function enrich(data, raw, extra, extraItems) {
     data.noItemDesc = data.noTiers = true;
     if (!raw.en || data.set !== extra.set) return data;
     const english = n => {
@@ -206,6 +206,19 @@
 
     const items = [...data.components, ...data.recipes, ...data.others];
     const itemByName = new Map(items.map(i => [norm(itemEn[i.id]), i]));
+
+    // Có danh sách trang bị mùa này thì dùng thay công thức mượn
+    const find = n => itemByName.get(norm(n));
+    const list = Object.entries(extraItems || {}).map(([name, [a, b, desc]]) => ({ item: find(name), from: [find(a), find(b)], desc }));
+    if (list.length && list.every(x => x.item && x.from.every(Boolean))) {
+      data.recipes = list.map(x => Object.assign(x.item, { desc: x.desc, from: x.from.map(p => p.id) }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+      data.components = [...new Set(list.flatMap(x => x.from))];
+      const used = new Set([...data.components, ...data.recipes].map(i => i.id));
+      data.others = items.filter((i, n) => !used.has(i.id) && items.indexOf(i) === n);
+      for (const i of data.others) delete i.from;
+      data.noItemDesc = false;
+    }
     for (const c of data.champions) {
       const form = (c.name.match(/\((.*)\)$/) || [])[1] || '';
       const more = champs.get(norm(champEn[c.id] + form));

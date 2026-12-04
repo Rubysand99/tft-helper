@@ -50,7 +50,7 @@
 
   // Tác dụng của từng món, khoá theo tên tiếng Anh
   const EFFECTS = {
-    'Adaptive Helm': 'Tăng chống chịu hoặc sức mạnh phép tuỳ vị trí đứng.',
+    'Adaptive Helm': 'Tăng chống chịu hoặc sức mạnh tuỳ vai trò của tướng.',
     "Archangel's Staff": 'Sức mạnh phép tăng dần khi giao tranh kéo dài.',
     "Bard's Horn of the Traveler": 'Đồ riêng của Bard.',
     'Bloodthirster': 'Hút máu và tạo lá chắn khi máu thấp.',

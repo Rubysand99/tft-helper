@@ -26,7 +26,15 @@ if (process.argv[2]) {
   const raw = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   const SET19 = require('../app/src/main/assets/www/set19.js');
   const Advice = require('../app/src/main/assets/www/advice.js');
-  const d = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19);
+  const ITEMS19 = require('../app/src/main/assets/www/items19.js');
+  const d = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19, ITEMS19);
+  const en = {};
+  for (const x of Object.values((raw.en || { item: { data: {} } }).item.data)) en[x.name.toLowerCase().replace(/[^a-z0-9]/g, '')] = x.id;
+  const lost = [...new Set(Object.entries(ITEMS19).flatMap(([n, v]) => [n, v[0], v[1]]))].filter(n => !en[n.toLowerCase().replace(/[^a-z0-9]/g, '')]);
+  console.log('Đồ Mùa 19 không khớp tên: [' + lost + ']', 'công thức:', d.recipes.length, 'có mô tả:', d.recipes.filter(r => r.desc).length);
+  const vn = Object.fromEntries([...d.components, ...d.recipes].map(i => [i.id, i.name]));
+  console.log('Khác công thức Mùa 18:', d.recipes.filter(r => RECIPES[r.name] && String([...RECIPES[r.name]].sort()) !== String(r.from.map(f => vn[f]).sort())).map(r => r.name).join(', '));
+  assert(!lost.length && d.recipes.every(r => r.desc), 'Danh sách trang bị Mùa 19 chưa khớp');
   if (d.set === SET19.set) {
     const missing = d.champions.filter(c => !c.role).map(c => c.name);
     const described = d.traits.filter(t => t.levels.length).length;
