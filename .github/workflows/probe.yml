@@ -1,0 +1,24 @@
+name: Dò nguồn dữ liệu
+on:
+  push:
+    paths: [.github/workflows/probe.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for ch in latest pbe; do
+            for lang in vi_vn en_us; do
+              url=https://raw.communitydragon.org/$ch/cdragon/tft/$lang.json
+              echo "== $ch $lang"
+              curl -fsSL -D h.txt -o d.json $url || { echo LOI; continue; }
+              grep -i last-modified h.txt || true
+              python3 -c "
+          import json
+          d=json.load(open('d.json'))
+          for s in d['setData']:
+              if s['number']>=18: print('SET',s['number'],s['mutator'],'champs',len(s['champions']),'traits',len(s['traits']),'aug',len(s.get('augments') or []),'items',len(s.get('items') or []))
+          "
+            done
+          done
+          for ch in latest pbe; do echo "== $ch version"; curl -fsSL https://raw.communitydragon.org/$ch/content-metadata.json || true; echo; done
