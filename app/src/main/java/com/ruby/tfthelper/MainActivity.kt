@@ -8,6 +8,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -15,11 +17,11 @@ import java.net.URL
 import kotlin.concurrent.thread
 
 private const val HOST = "app.local"
-private const val DATA_URL = "https://raw.communitydragon.org/latest/cdragon/tft/vi_vn.json"
+private const val DDRAGON = "https://ddragon.leagueoflegends.com"
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
-    private val dataFile by lazy { File(filesDir, "tft.json") }
+    private val dataFile by lazy { File(filesDir, "ddragon.json") }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,8 +35,8 @@ class MainActivity : Activity() {
                 val name = request.url.path.orEmpty().removePrefix("/")
                 return try {
                     val stream: InputStream =
-                        if (name == "tft.json") {
-                            if (dataFile.exists()) dataFile.inputStream() else assets.open("tft.json")
+                        if (name == "ddragon.json") {
+                            if (dataFile.exists()) dataFile.inputStream() else assets.open("ddragon.json")
                         } else assets.open("www/$name")
                     val type = when (name.substringAfterLast('.')) {
                         "html" -> "text/html"
@@ -73,17 +75,27 @@ class MainActivity : Activity() {
         }
     }
 
+    // Ghép bốn file của phiên bản mới nhất thành một, giống tools/fetch.js
     private fun download() {
-        val temp = File(filesDir, "tft.tmp")
-        val connection = URL(DATA_URL).openConnection() as HttpURLConnection
+        val version = JSONArray(read("$DDRAGON/api/versions.json")).getString(0)
+        val result = JSONObject().put("version", version)
+        for (name in listOf("champion", "trait", "item", "augments")) {
+            result.put(name, JSONObject(read("$DDRAGON/cdn/$version/data/vi_VN/tft-$name.json")))
+        }
+        val temp = File(filesDir, "ddragon.tmp")
+        temp.writeText(result.toString())
+        check(temp.renameTo(dataFile))
+    }
+
+    private fun read(url: String): String {
+        val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 15000
         connection.readTimeout = 30000
         try {
             check(connection.responseCode == 200)
-            connection.inputStream.use { input -> temp.outputStream().use { input.copyTo(it) } }
+            return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
         }
-        check(temp.renameTo(dataFile))
     }
 }

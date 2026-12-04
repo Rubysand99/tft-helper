@@ -9,7 +9,8 @@ APK được ký bằng khoá cố định lưu trong GitHub Secrets (`KEYSTORE_
 Nếu đang cài bản ký bằng khoá khác, gỡ nó một lần trước khi cài.
 
 ## Dữ liệu
-Lấy từ [CommunityDragon](https://raw.communitydragon.org/latest/cdragon/tft/). Sau bản vá, bấm **Cập nhật dữ liệu**.
+Lấy từ Data Dragon của Riot. Hiện chưa có chỉ số, kỹ năng, tộc hệ của tướng nên tạm tắt gợi ý đồ và đội hình.
+Công thức ghép trong `recipes.js` mượn từ Mùa 18.
 Hình ảnh cần mạng ở lần xem đầu.
 
 ## Phát triển

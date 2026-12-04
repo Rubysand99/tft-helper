@@ -130,7 +130,53 @@
     return { set: set.number, champions, traits, components, recipes, augments };
   }
 
-  const api = { parse, text, hash };
+  // Dữ liệu Data Dragon của Riot: có tên, giá, ảnh; chưa có chỉ số và tộc hệ của tướng
+  function parseDD(raw, recipeNames) {
+    const list = n => Object.values(raw[n].data);
+    const number = id => Number((id.match(/(\d+)(?=_|$)/) || [])[1] || 0);
+    const set = Math.max(...list('champion').map(c => number(c.id)));
+    const ofSet = x => number(x.id) === set;
+    const icon = x => `https://ddragon.leagueoflegends.com/cdn/${raw.version}/img/${x.image.group}/${x.image.icon || x.image.full}`;
+    const byName = (a, b) => a.name.localeCompare(b.name, 'vi');
+
+    const source = list('champion').filter(ofSet);
+    const champions = source.map(c => {
+      let name = c.name;
+      // Tướng có nhiều dạng thì ghi thêm tên dạng lấy từ mã
+      if (source.filter(x => x.name === c.name).length > 1) {
+        const form = c.id.replace(/^DA_/, '').replace(String(set), '').replace(c.name.replace(/\W/g, ''), '').replace(/_/g, ' ').trim();
+        if (form) name += ` (${form})`;
+      }
+      return { id: c.id, name, cost: c.cost, icon: icon(c), traits: [] };
+    });
+
+    const traits = list('trait').filter(ofSet).map(t => {
+      // Tộc hệ riêng: mã tộc hệ chứa mã tướng
+      const owner = champions.find(c => t.id === c.id + '_UniqueTrait');
+      if (owner) owner.traits.push(t.name);
+      return { name: t.name, icon: icon(t), desc: '', levels: [], champions: owner ? [owner.name] : [] };
+    }).sort(byName);
+
+    const items = list('item').filter(i => !number(i.id) || ofSet(i))
+      .map(i => ({ id: i.id, name: i.name, icon: icon(i), desc: '' }));
+    const named = name => items.find(i => i.name === name);
+    const components = [...new Set(Object.values(recipeNames).flat())].map(named).filter(Boolean);
+    const recipes = Object.entries(recipeNames).map(([name, from]) => {
+      const item = named(name), parts = from.map(named);
+      return item && parts.every(Boolean) ? Object.assign({}, item, { from: parts.map(p => p.id) }) : null;
+    }).filter(Boolean).sort(byName);
+    const used = new Set([...components, ...recipes].map(i => i.id));
+    const others = items.filter(i => !used.has(i.id)).sort(byName);
+
+    const augments = list('augments').filter(a => a.name && (!number(a.id.replace(/^(DA_\d+)_.*/, '$1')) || a.id.startsWith(`DA_${set}_`)))
+      .map(a => ({ id: a.id, name: a.name, icon: icon(a), desc: text(a.description), tier: 0 }))
+      .sort(byName);
+
+    champions.sort((a, b) => a.cost - b.cost || byName(a, b));
+    return { partial: true, set, champions, traits, components, recipes, others, augments };
+  }
+
+  const api = { parse, parseDD, text, hash };
   if (typeof module !== 'undefined') module.exports = api;
   else root.TFT = api;
 })(this);

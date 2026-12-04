@@ -3,15 +3,36 @@ const assert = require('assert');
 const fs = require('fs');
 const TFT = require('../app/src/main/assets/www/data.js');
 
+const RECIPES = require('../app/src/main/assets/www/recipes.js');
+
+// Dữ liệu mẫu dạng Data Dragon
+const x = (id, name, more) => [id, Object.assign({ id, name, image: { full: id + '.png', group: 'g' } }, more)];
+const dd = pairs => ({ data: Object.fromEntries(pairs) });
+const partial = TFT.parseDD({
+  version: '1',
+  champion: dd([x('DA_19_Ahri', 'Ahri', { cost: 4 }), x('DA_Sett19', 'Sett', { cost: 1 })]),
+  trait: dd([x('DA_Sett19_UniqueTrait', 'Riêng')]),
+  item: dd([x('DA_A', 'Mảnh'), x('DA_B', 'Đồ'), x('DA_C', 'Khác')]),
+  augments: dd([x('DA_19_X', 'Mới'), x('DA_18_Y', 'Cũ'), x('DA_Z', 'Chung')])
+}, { 'Đồ': ['Mảnh', 'Mảnh'] });
+assert.strictEqual(partial.set, 19);
+assert.deepStrictEqual(partial.champions.map(c => c.name), ['Sett', 'Ahri']);
+assert.deepStrictEqual(partial.champions[0].traits, ['Riêng']);
+assert.strictEqual(partial.recipes.length, 1);
+assert.deepStrictEqual(partial.others.map(i => i.name), ['Khác']);
+assert.deepStrictEqual(partial.augments.map(a => a.name), ['Chung', 'Mới']);
+
 if (process.argv[2]) {
-  const d = TFT.parse(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')));
+  const d = TFT.parseDD(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), RECIPES);
   const count = {
     champions: d.champions.length, traits: d.traits.length, components: d.components.length,
-    recipes: d.recipes.length, augments: d.augments.length
+    recipes: d.recipes.length, others: d.others.length, augments: d.augments.length
   };
   console.log('Mùa', d.set, JSON.stringify(count));
-  console.log(JSON.stringify([d.champions[0], d.traits[0], d.recipes[0], d.augments[0]], null, 1));
-  assert(count.champions >= 30 && count.traits >= 10 && count.components >= 8 && count.recipes >= 30 && count.augments >= 20,
+  console.log('Thiếu công thức:', Object.keys(RECIPES).filter(n => !d.recipes.some(r => r.name === n)).join(', '));
+  console.log('Tên có dạng:', d.champions.filter(c => c.name.includes('(')).map(c => c.name).join(', '));
+  console.log('Tộc hệ riêng:', d.champions.filter(c => c.traits.length).map(c => c.name + '=' + c.traits).join(', '));
+  assert(d.set >= 19 && count.champions >= 50 && count.traits >= 20 && count.components >= 8 && count.recipes >= 20 && count.augments >= 50,
     'Dữ liệu thật không đúng cấu trúc mong đợi');
 } else {
   const d = TFT.parse(require('./sample.js'));

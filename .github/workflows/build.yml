@@ -17,9 +17,9 @@ jobs:
       - name: Test
         run: node tools/test.js
       - name: Tải dữ liệu đóng gói sẵn
-        run: curl -fsSL --retry 3 -o app/src/main/assets/tft.json https://raw.communitydragon.org/latest/cdragon/tft/vi_vn.json
+        run: node tools/fetch.js app/src/main/assets/ddragon.json
       - name: Kiểm tra với dữ liệu thật
-        run: node tools/test.js app/src/main/assets/tft.json
+        run: node tools/test.js app/src/main/assets/ddragon.json
       - name: Chuẩn bị khoá ký
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

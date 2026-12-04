@@ -1,0 +1,46 @@
+// Công thức ghép đồ theo tên, lấy từ dữ liệu Mùa 18
+(function (root) {
+  const RECIPES = {
+    "Mũ Thích Nghi": ["Áo Choàng Bạc","Nước Mắt Nữ Thần"],
+    "Quyền Trượng Thiên Thần": ["Gậy Quá Khổ","Nước Mắt Nữ Thần"],
+    "Huyết Kiếm": ["Kiếm B.F.","Áo Choàng Bạc"],
+    "Bùa Xanh": ["Nước Mắt Nữ Thần","Nước Mắt Nữ Thần"],
+    "Áo Choàng Gai": ["Giáp Lưới","Giáp Lưới"],
+    "Vương Miện Hoàng Gia": ["Gậy Quá Khổ","Giáp Lưới"],
+    "Kiếm Tử Thần": ["Kiếm B.F.","Kiếm B.F."],
+    "Vuốt Rồng": ["Áo Choàng Bạc","Áo Choàng Bạc"],
+    "Vương Miện Chiến Thuật": ["Siêu Xẻng","Siêu Xẻng"],
+    "Lời Thề Hộ Vệ": ["Nước Mắt Nữ Thần","Giáp Lưới"],
+    "Thú Tượng Thạch Giáp": ["Giáp Lưới","Áo Choàng Bạc"],
+    "Áo Choàng Bóng Tối": ["Kiếm B.F.","Giáp Lưới"],
+    "Cuồng Đao Guinsoo": ["Cung Gỗ","Gậy Quá Khổ"],
+    "Kiếm Súng Hextech": ["Kiếm B.F.","Gậy Quá Khổ"],
+    "Vô Cực Kiếm": ["Kiếm B.F.","Găng Đấu Tập"],
+    "Nỏ Sét": ["Gậy Quá Khổ","Áo Choàng Bạc"],
+    "Găng Bảo Thạch": ["Gậy Quá Khổ","Găng Đấu Tập"],
+    "Cung Xanh": ["Cung Gỗ","Găng Đấu Tập"],
+    "Nanh Nashor": ["Cung Gỗ","Đai Khổng Lồ"],
+    "Diệt Khổng Lồ": ["Kiếm B.F.","Cung Gỗ"],
+    "Quỷ Thư Morello": ["Gậy Quá Khổ","Đai Khổng Lồ"],
+    "Trái Tim Kiên Định": ["Giáp Lưới","Găng Đấu Tập"],
+    "Chùy Đoản Côn": ["Đai Khổng Lồ","Găng Đấu Tập"],
+    "Áo Choàng Thủy Ngân": ["Găng Đấu Tập","Áo Choàng Bạc"],
+    "Mũ Phù Thủy Rabadon": ["Gậy Quá Khổ","Gậy Quá Khổ"],
+    "Bùa Đỏ": ["Cung Gỗ","Cung Gỗ"],
+    "Áo Choàng Lửa": ["Giáp Lưới","Đai Khổng Lồ"],
+    "Giáp Tâm Linh": ["Nước Mắt Nữ Thần","Đai Khổng Lồ"],
+    "Thịnh Nộ Thủy Quái": ["Áo Choàng Bạc","Cung Gỗ"],
+    "Ngọn Giáo Shojin": ["Kiếm B.F.","Nước Mắt Nữ Thần"],
+    "Giáp Vai Nguyệt Thần": ["Áo Choàng Bạc","Đai Khổng Lồ"],
+    "Trượng Hư Vô": ["Cung Gỗ","Nước Mắt Nữ Thần"],
+    "Móng Vuốt Sterak": ["Kiếm B.F.","Đai Khổng Lồ"],
+    "Áo Choàng Chiến Thuật": ["Siêu Xẻng","Chảo Vàng"],
+    "Lá Chắn Chiến Thuật": ["Chảo Vàng","Chảo Vàng"],
+    "Găng Đạo Tặc": ["Găng Đấu Tập","Găng Đấu Tập"],
+    "Quyền Năng Khổng Lồ": ["Giáp Lưới","Cung Gỗ"],
+    "Bàn Tay Công Lý": ["Nước Mắt Nữ Thần","Găng Đấu Tập"],
+    "Giáp Máu Warmog": ["Đai Khổng Lồ","Đai Khổng Lồ"]
+  };
+  if (typeof module !== 'undefined') module.exports = RECIPES;
+  else root.RECIPES = RECIPES;
+})(this);

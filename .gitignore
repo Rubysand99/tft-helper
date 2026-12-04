@@ -3,4 +3,4 @@ build/
 app/build/
 local.properties
 *.apk
-app/src/main/assets/tft.json
+app/src/main/assets/ddragon.json
