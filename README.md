@@ -1,7 +1,7 @@
 # TFT Helper
 
 App Android tra cứu TFT bằng tiếng Việt: tướng, tộc hệ, ghép đồ, lõi, đội hình, vàng lãi.
-Gợi ý đồ và đội hình được tạo theo quy tắc (`advice.js`), không dựa trên số liệu thắng thua.
+Gợi ý đội hình tự động được tạo theo quy tắc (`advice.js`); đội hình meta lấy từ trang cộng đồng.
 
 ## Cài đặt
 Mở mục **Releases** trên điện thoại, tải `tft-helper.apk` rồi cài.
@@ -12,6 +12,7 @@ Nếu đang cài bản ký bằng khoá khác, gỡ nó một lần trước khi
 Tên và ảnh lấy từ Data Dragon của Riot. Chỉ số, kỹ năng, tộc hệ, đồ gợi ý nằm trong `set19.js`
 (chép từ nguồn cộng đồng, bản 19.1, không tự cập nhật).
 Công thức và mô tả đồ ghép Mùa 19 nằm trong `items19.js`; `recipes.js` (Mùa 18) chỉ để dự phòng.
+Đội hình meta (`comps19.js`), bậc lõi (`augments19.js`) và kinh tế (`economy19.js`) cũng chép tay ngày 4/12/2026.
 Hình ảnh cần mạng ở lần xem đầu.
 
 ## Phát triển

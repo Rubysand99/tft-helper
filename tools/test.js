@@ -27,7 +27,14 @@ if (process.argv[2]) {
   const SET19 = require('../app/src/main/assets/www/set19.js');
   const Advice = require('../app/src/main/assets/www/advice.js');
   const ITEMS19 = require('../app/src/main/assets/www/items19.js');
-  const d = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19, ITEMS19);
+  const AUG = require('../app/src/main/assets/www/augments19.js');
+  const COMPS = require('../app/src/main/assets/www/comps19.js');
+  const d = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19, ITEMS19, AUG, COMPS);
+  const noTier = d.augments.filter(a => !a.tier);
+  console.log('Lõi:', d.augments.length, 'chưa rõ bậc:', noTier.length, noTier.map(a => a.id).join(', '));
+  console.log('Đội meta:', d.meta.length, '/', COMPS.length);
+  assert.strictEqual(d.meta.length, COMPS.length);
+  if (raw.en.augments) assert(!d.noTiers, 'Bậc lõi khớp quá ít');
   const en = {};
   for (const x of Object.values((raw.en || { item: { data: {} } }).item.data)) en[x.name.toLowerCase().replace(/[^a-z0-9]/g, '')] = x.id;
   const lost = [...new Set(Object.entries(ITEMS19).flatMap(([n, v]) => [n, v[0], v[1]]))].filter(n => !en[n.toLowerCase().replace(/[^a-z0-9]/g, '')]);
@@ -68,4 +75,7 @@ if (process.argv[2]) {
   assert.strictEqual(d.augments[0].desc, 'Nhận 25% máu');
   assert.strictEqual(TFT.text('@Gold@ vàng', { [TFT.hash('Gold')]: 3 }), '3 vàng');
 }
+const tiers = require('../app/src/main/assets/www/augments19.js');
+assert.deepStrictEqual(Object.values(tiers).map(x => x.length), [92, 149, 124]);
+for (const r of require('../app/src/main/assets/www/economy19.js').odds) assert.strictEqual(r.slice(1).reduce((a, b) => a + b), 100);
 console.log('OK');

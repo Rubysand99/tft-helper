@@ -26,3 +26,6 @@ p { margin: 8px 0 0; white-space: pre-line }
 .pick img { width: 100%; display: block }
 [hidden] { display: none !important }
 .row img, .head img { flex-shrink: 0 }
+table { width: 100%; border-collapse: collapse; text-align: center; font-size: 14px }
+th, td { padding: 4px 2px; border-bottom: 1px solid #2c3350 }
+th { color: #9aa3c0; font-weight: normal }

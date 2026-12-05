@@ -11,6 +11,6 @@ const get = async url => {
   const result = { version };
   for (const n of ['champion', 'trait', 'item', 'augments']) result[n] = await get(`${BASE}/cdn/${version}/data/vi_VN/tft-${n}.json`);
   result.en = {};
-  for (const n of ['champion', 'trait', 'item']) result.en[n] = await get(`${BASE}/cdn/${version}/data/en_US/tft-${n}.json`);
+  for (const n of ['champion', 'trait', 'item', 'augments']) result.en[n] = await get(`${BASE}/cdn/${version}/data/en_US/tft-${n}.json`);
   fs.writeFileSync(process.argv[2], JSON.stringify(result));
 })().catch(e => { console.error(e); process.exit(1); });

@@ -29,6 +29,23 @@ const itemRows = c => Advice.build(data, c).items.map(({ item, reason }) =>
 const NOTE = '<p><small>Gợi ý tự động theo vai trò và tộc hệ, không phải số liệu thắng thua. Hãy đổi theo trận.</small></p>';
 const SOURCE = '<p><small>Số liệu bản 19.1, chép ngày 4/12/2026 từ nguồn cộng đồng; có thể sai hoặc đã đổi.</small></p>';
 const ITEM_NOTE = '<p><small>3 món được dùng nhiều nhất theo tft.ninja (không phải chắc chắn mạnh nhất).</small></p>';
+const META_NOTE = '<p><small>Đội hình bản 19.1, chép ngày 4/12/2026 từ trang xếp hạng cộng đồng; meta đổi rất nhanh.</small></p>';
+
+const table = (head, rows) => `<table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>` +
+  rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') + '</table>';
+function economy() {
+  const e = ECONOMY19;
+  return box('Tỉ lệ ra tướng (%) theo cấp', table(['Cấp', '1 vàng', '2', '3', '4', '5'], e.odds.map(r => r.map(v => v || '–'))) +
+      '<small>Cấp 11 chỉ có qua cơ chế đặc biệt. Tướng 7 vàng không nằm trong tỉ lệ, xem mục mở khóa.</small>') +
+    box('Kinh nghiệm lên cấp', table(['Từ cấp', 'Cần'], e.xp.map(([l, x]) => [`${l} → ${l + 1}`, `${x} KN`])) +
+      '<small>Mua 4 KN giá 4 vàng. Đổi cửa hàng giá 2 vàng.</small>') +
+    box('Vàng lãi', '<p>Cứ giữ 10 vàng được thêm 1 vàng lãi, tối đa 5 vàng khi giữ từ 50.</p>') +
+    box('Vàng chuỗi thắng hoặc thua', table(['Chuỗi', 'Vàng mỗi vòng'], e.streak) +
+      '<small>Theo quy tắc các bản trước, Riot chưa nói Mùa 19 có đổi.</small>') +
+    box('Số tướng trong kho', table(['Giá', 'Bản sao mỗi tướng', 'Số tướng'], e.pool)) +
+    box('Mở khóa tướng 7 vàng', e.unlock.map(([n, c]) => `<p><b>${esc(n)}</b>: ${esc(c)}</p>`).join('') +
+      '<small>Mở xong, tướng hiện ở ô ngoài cùng bên phải từ lần đổi cửa hàng sau.</small>') + SOURCE;
+}
 
 const DETAILS = {
   c(key) {
@@ -61,7 +78,8 @@ const DETAILS = {
   },
   a(key) {
     const a = data.augments.find(x => x.id === key);
-    return card(a.icon, a.name, a.tier ? 'Lõi ' + TIER[a.tier] : 'Lõi', a.desc, '', 't' + a.tier);
+    return card(a.icon, a.name, a.tier ? 'Lõi ' + TIER[a.tier] : 'Lõi', a.desc, '', 't' + a.tier) +
+      (a.tier ? SOURCE : '');
   },
   i(key) {
     const r = data.recipes.find(x => x.id === key);
@@ -69,6 +87,20 @@ const DETAILS = {
     return card(r.icon, r.name, recipeNames(r), r.desc || 'Công thức mượn từ Mùa 18, mô tả hiệu ứng đang chờ cập nhật.') +
       (data.noItemDesc ? '' : SOURCE) +
       (wanted.length ? box('Tướng hay dùng', wanted.map(champRow).join('')) : '');
+  },
+  m(key) {
+    const m = data.meta.find(x => x.name === key);
+    const unit = u => champRow(u.champion) + (u.items.length ? `<small>Đồ: ${esc(u.items.map(i => i.name).join(', '))}</small>` : '');
+    const counts = data.traits.map(t => ({ t, n: m.units.filter(u => u.champion.traits.includes(t.name)).length }))
+      .filter(x => x.n > 1).sort((x, y) => y.n - x.n);
+    return card(m.units[0].champion.icon, m.name, `Hạng ${m.tier}`, m.play) + META_NOTE +
+      box('Lên cấp', `<p>${esc(m.level)}</p>`) + box('Đầu trận', `<p>${esc(m.early)}</p>`) +
+      box('Chủ lực và tướng cầm đồ', m.units.filter(u => u.items.length).map(u =>
+        champRow(u.champion) + (u.carry ? '<small>Chủ lực</small>' : '') +
+        u.items.map(i => row(i.icon, i.name, i.from ? recipeNames(i) : '', i.from ? go('i', i.id) : '')).join('')).join('')) +
+      box('Cả đội', m.units.map(u => champRow(u.champion)).join('')) +
+      box('Tộc hệ (chưa tính Ấn)', counts.map(({ t, n }) => row(t.icon, `${t.name} (${n})`, '', go('t', t.name))).join('')) +
+      box('Điểm mạnh', `<p>${esc(m.good)}</p>`) + box('Điểm yếu', `<p>${esc(m.bad)}</p>`);
   },
   d(key) {
     const d = teams.find(x => x.name === key);
@@ -98,8 +130,7 @@ function render() {
     return;
   }
   if (tab === 5) {
-    $('list').innerHTML = card('', 'Vàng lãi', 'Nhận thêm mỗi vòng',
-      'Cứ giữ 10 vàng được thêm 1 vàng lãi, tối đa 5 vàng khi giữ từ 50.\nMột số lõi có thể thay đổi quy tắc này.');
+    $('list').innerHTML = economy();
     return;
   }
   if (!data) return;
@@ -117,7 +148,12 @@ function render() {
   } else if (tab === 2) {
     html = teams.filter(d => match(d.name, ...d.units.map(u => u.name))).map(d => card(trait(d.name).icon, 'Đội ' + d.name,
       d.units.map(u => u.name).join(', '), '', go('d', d.name))).join('');
-    if (html) html = NOTE + html;
+    if (html) html = '<h3>Gợi ý tự động theo tộc hệ</h3>' + NOTE + html;
+    const meta = data.meta.filter(m => match(m.name, ...m.units.map(u => u.champion.name)));
+    if (meta.length) {
+      html = '<h3>Đội hình meta</h3>' + META_NOTE + meta.map(m => card(m.units[0].champion.icon, `${m.tier} · ${m.name}`,
+        m.units.map(u => u.champion.name).join(', '), '', go('m', m.name))).join('') + html;
+    }
   } else if (tab === 3) {
     const names = Object.fromEntries(data.components.map(c => [c.id, c.name]));
     const fits = r => {
@@ -140,7 +176,7 @@ function render() {
     const filter = data.noTiers ? '<p><small>Chưa có dữ liệu bậc Bạc, Vàng, Kim Cương.</small></p>'
       : '<div class="filter">' + ['Tất cả', ...TIER.slice(1)].map((n, i) =>
         `<button data-tier="${i}" class="${tierFilter === i ? 'on' : ''}">${n}</button>`).join('') + '</div>';
-    html = filter + shown.map(a => card(a.icon, a.name, data.noTiers ? '' : 'Lõi ' + TIER[a.tier], '', go('a', a.id), 't' + a.tier)).join('');
+    html = filter + shown.map(a => card(a.icon, a.name, data.noTiers ? '' : a.tier ? 'Lõi ' + TIER[a.tier] : 'Chưa rõ bậc', '', go('a', a.id), 't' + a.tier)).join('');
   }
   $('list').innerHTML = html || 'Không có kết quả';
 }
@@ -150,7 +186,8 @@ async function load() {
     const response = await fetch('ddragon.json', { cache: 'no-store' });
     if (!response.ok) throw new Error();
     const raw = await response.json();
-    data = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19, ITEMS19);
+    data = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19, ITEMS19, AUGMENTS19, COMPS19);
+    data.meta = data.meta || [];
     teams = data.partial ? [] : Advice.comps(data);
     $('title').textContent = 'TFT Mùa ' + data.set;
     render();

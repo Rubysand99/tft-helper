@@ -179,8 +179,27 @@
   const ROLE = { tank: 'tank', ad_carry: 'adRange', ap_carry: 'apRange', ad_fighter: 'adMelee', ap_fighter: 'apMelee' };
   const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 
+  // Bậc lõi tra theo tên tiếng Anh; giữ dấu + vì "Tên" và "Tên+" là hai lõi khác nhau
+  function addTiers(data, raw, augTiers) {
+    if (!augTiers || !raw.en.augments) return;
+    const loose = s => s.toLowerCase().replace(/[^a-z0-9+]/g, '');
+    const exact = new Map(), close = new Map();
+    for (const [tier, names] of Object.entries(augTiers)) {
+      for (const n of names) {
+        exact.set(n, Number(tier));
+        const k = loose(n);
+        close.set(k, close.has(k) && close.get(k) !== Number(tier) ? 0 : Number(tier));
+      }
+    }
+    const en = {};
+    for (const x of Object.values(raw.en.augments.data)) en[x.id] = x.name;
+    for (const a of data.augments) a.tier = exact.get(en[a.id]) || close.get(loose(en[a.id] || '')) || 0;
+    data.augments.sort((a, b) => (a.tier || 9) - (b.tier || 9) || a.name.localeCompare(b.name, 'vi'));
+    data.noTiers = data.augments.filter(a => a.tier).length < data.augments.length * 0.8;
+  }
+
   // Ghép dữ liệu bổ sung (khoá theo tên tiếng Anh) vào dữ liệu Data Dragon tiếng Việt
-  function enrich(data, raw, extra, extraItems) {
+  function enrich(data, raw, extra, extraItems, augTiers, comps) {
     data.noItemDesc = data.noTiers = true;
     if (!raw.en || data.set !== extra.set) return data;
     const english = n => {
@@ -189,6 +208,7 @@
       return map;
     };
     const keyed = o => new Map(Object.entries(o).map(([k, v]) => [norm(k), v]));
+    addTiers(data, raw, augTiers);
     const champs = keyed(extra.champions), traits = keyed(extra.traits);
     const champEn = english('champion'), traitEn = english('trait'), itemEn = english('item');
 
@@ -223,6 +243,7 @@
       const form = (c.name.match(/\((.*)\)$/) || [])[1] || '';
       const more = champs.get(norm(champEn[c.id] + form));
       if (!more) continue;
+      c.key = norm(champEn[c.id] + form);
       c.cost = more.cost;
       c.role = ROLE[more.role];
       c.traits = more.traits.map(n => traitName[norm(n)]).filter(Boolean);
@@ -235,6 +256,12 @@
     for (const t of data.traits) t.champions = data.champions.filter(c => c.traits.includes(t.name)).map(c => c.name);
     data.champions.sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi'));
     data.partial = !data.champions.every(c => c.role);
+
+    // Đội hình meta ghi theo tên tiếng Anh; chỉ giữ đội khớp đủ tướng và đồ
+    const byKey = new Map(data.champions.map(c => [c.key, c]));
+    data.meta = (comps || []).map(m => Object.assign({}, m, {
+      units: m.units.map(([name, items, carry]) => ({ champion: byKey.get(norm(name)), items: items.map(find), carry: Boolean(carry) }))
+    })).filter(m => m.units.every(u => u.champion && u.items.every(Boolean)));
     return data;
   }
 
