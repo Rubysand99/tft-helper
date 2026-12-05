@@ -147,7 +147,39 @@
     }).filter(Boolean);
   }
 
-  const api = { build, comps };
+  // Đồ lệch vai trò, theo quy tắc chung
+  const AVOID = {
+    tank: ['Đồ thuần sát thương không giúp tướng đỡ đòn sống lâu hơn.',
+      ['Deathblade', 'Infinity Edge', "Rabadon's Deathcap", "Kraken's Fury", 'Last Whisper']],
+    adRange: ['Đồ phép không hợp sát thương vật lý; đồ đỡ đòn nên để cho hàng trước.',
+      ["Rabadon's Deathcap", "Archangel's Staff", "Warmog's Armor", 'Gargoyle Stoneplate']],
+    apRange: ['Đồ vật lý không hợp sát thương phép; đồ đỡ đòn nên để cho hàng trước.',
+      ['Deathblade', "Kraken's Fury", "Warmog's Armor", 'Gargoyle Stoneplate']],
+    adMelee: ['Đồ thuần phép không hợp sát thương vật lý.', ["Rabadon's Deathcap", "Archangel's Staff"]],
+    apMelee: ['Đồ thuần vật lý không hợp sát thương phép.', ['Deathblade', "Kraken's Fury"]]
+  };
+
+  // Bỏ những món chính tướng đó đang được gợi ý hoặc được cầm trong đội meta
+  function avoid(data, champion) {
+    if (!AVOID[champion.role]) return null;
+    const [why, names] = AVOID[champion.role];
+    const used = new Set([
+      ...(champion.items || []).map(x => x.item),
+      ...(data.meta || []).flatMap(m => m.units.filter(u => u.champion === champion).flatMap(u => u.items))
+    ]);
+    const items = names.map(n => data.recipes.find(r => r.en === n)).filter(r => r && !used.has(r));
+    return items.length ? { why, items } : null;
+  }
+
+  // Lõi cho thêm Ấn hoặc nhiệm vụ của tộc hệ chính (từ 4 tướng trở lên) trong đội
+  function augments(data, units) {
+    const main = data.traits.filter(t => t.en && units.filter(c => c.traits.includes(t.name)).length >= 4);
+    const wanted = main.flatMap(t => ['Circlet', 'Crown', 'Prismatic Tour', 'Prismatic Tour+']
+      .map(suffix => `${t.en} ${suffix}`.toLowerCase()).concat(`${t.en} prismatic tour`.toLowerCase()));
+    return data.augments.filter(a => a.en && wanted.includes(a.en.toLowerCase()));
+  }
+
+  const api = { build, comps, avoid, augments };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Advice = api;
 })(this);

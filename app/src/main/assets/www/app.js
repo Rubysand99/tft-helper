@@ -49,6 +49,23 @@ function economy() {
       '<small>Mở xong, tướng hiện ở ô ngoài cùng bên phải từ lần đổi cửa hàng sau.</small>') + SOURCE;
 }
 
+function avoidBox(c) {
+  const bad = Advice.avoid(data, c);
+  return bad ? box('Đồ nên tránh', `<small>${esc(bad.why)} Quy tắc chung, không phải số liệu.</small>` +
+    bad.items.map(i => row(i.icon, i.name, '', go('i', i.id))).join('')) : '';
+}
+
+// Lõi hợp đội: lõi của tộc hệ chính, cộng lời khuyên theo lối chơi
+function augmentBox(m) {
+  const units = m.units.map(u => u.champion);
+  const tip = /xoay lại|cầm cự/.test(m.name) ? 'Đội xoay lại: ưu tiên lõi cho lượt đổi cửa hàng hoặc vàng.'
+    : /lên/.test(m.name) ? 'Đội lên cấp nhanh: ưu tiên lõi vàng hoặc kinh nghiệm.'
+    : 'Giữa trận: ưu tiên lõi giúp đội mạnh ngay.';
+  return box('Lõi hợp đội', `<p>${esc(tip)}</p>` + Advice.augments(data, units)
+    .map(a => row(a.icon, a.name, a.tier ? 'Lõi ' + TIER[a.tier] : '', go('a', a.id))).join('') +
+    '<small>Chọn theo tộc hệ và lối chơi, không dựa trên tỉ lệ thắng.</small>');
+}
+
 const DETAILS = {
   c(key) {
     const c = champion(key);
@@ -64,6 +81,7 @@ const DETAILS = {
     return card(c.icon, c.name, champSub(c), `${stats}\n\n${c.skill}: ${c.desc}`) +
       SOURCE +
       box('Đồ nên dùng', `<b>${esc(build.name)}</b><small>${esc(build.why)}</small>${itemRows(c)}${ITEM_NOTE}`) +
+      avoidBox(c) +
       box('Tộc hệ', c.traits.map(n => trait(n)).filter(Boolean)
         .map(t => row(t.icon, t.name, 'Mốc ' + t.levels.map(l => l.units).join(' / '), go('t', t.name))).join(''));
   },
@@ -104,6 +122,7 @@ const DETAILS = {
       box('Chủ lực và tướng cầm đồ', m.units.filter(u => u.items.length).map(u =>
         champRow(u.champion) + (u.carry ? '<small>Chủ lực</small>' : '') +
         u.items.map(i => row(i.icon, i.name, i.from ? recipeNames(i) : '', i.from ? go('i', i.id) : '')).join('')).join('')) +
+      augmentBox(m) +
       box('Cả đội', m.units.map(u => champRow(u.champion)).join('')) +
       box('Tộc hệ (chưa tính Ấn)', counts.map(({ t, n }) => row(t.icon, `${t.name} (${n})`, '', go('t', t.name))).join('')) +
       box('Điểm mạnh', `<p>${esc(m.good)}</p>`) + box('Điểm yếu', `<p>${esc(m.bad)}</p>`);

@@ -35,6 +35,10 @@ if (process.argv[2]) {
   assert(d.special.every(g => g.items.length === Object.keys(SPECIAL[g.group]).length), 'Đồ đặc biệt chưa khớp tên');
   const noTier = d.augments.filter(a => !a.tier);
   console.log('Lõi:', d.augments.length, 'chưa rõ bậc:', noTier.length, noTier.map(a => a.id).join(', '));
+  for (const m of d.meta) console.log('Lõi hợp', m.name, ':', Advice.augments(d, m.units.map(u => u.champion)).map(a => a.en).join(', '));
+  const lux = d.champions.filter(c => Advice.avoid(d, c));
+  console.log('Tướng có đồ nên tránh:', lux.length);
+  assert(lux.length > 80 && d.meta.some(m => Advice.augments(d, m.units.map(u => u.champion)).length));
   console.log('Đội meta:', d.meta.length, '/', COMPS.length);
   assert.strictEqual(d.meta.length, COMPS.length);
   if (raw.en.augments) assert(!d.noTiers, 'Bậc lõi khớp quá ít');

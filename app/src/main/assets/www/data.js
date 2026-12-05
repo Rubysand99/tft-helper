@@ -193,6 +193,7 @@
     }
     const en = {};
     for (const x of Object.values(raw.en.augments.data)) en[x.id] = x.name;
+    for (const a of data.augments) a.en = en[a.id];
     for (const a of data.augments) a.tier = exact.get(en[a.id]) || close.get(loose(en[a.id] || '')) || 0;
     data.augments.sort((a, b) => (a.tier || 9) - (b.tier || 9) || a.name.localeCompare(b.name, 'vi'));
     data.noTiers = data.augments.filter(a => a.tier).length < data.augments.length * 0.8;
@@ -225,6 +226,8 @@
     }
 
     const items = [...data.components, ...data.recipes, ...data.others];
+    for (const i of items) i.en = itemEn[i.id];
+    for (const t of data.traits) t.en = traitEn[idByName[t.name]];
     const itemByName = new Map(items.map(i => [norm(itemEn[i.id]), i]));
 
     // Có danh sách trang bị mùa này thì dùng thay công thức mượn
