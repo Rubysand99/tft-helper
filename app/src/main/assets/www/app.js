@@ -1,6 +1,6 @@
 const TABS = ['Tướng', 'Tộc hệ', 'Đội hình', 'Ghép đồ', 'Lõi', 'Kinh tế'];
 const TIER = ['Khác', 'Bạc', 'Vàng', 'Kim Cương'];
-let data, teams, tab = 0, picked = [], tierFilter = 0, itemGroup = 0, listScroll = 0;
+let data, teams, tab = 0, picked = [], tierFilter = 0, rankFilter = '', itemGroup = 0, listScroll = 0;
 
 const $ = id => document.getElementById(id);
 const plain = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
@@ -32,7 +32,7 @@ const SOURCE = '<p><small>Số liệu bản 19.1, chép ngày 4/12/2026 từ ngu
 const ITEM_NOTE = '<p><small>3 món được dùng nhiều nhất theo tft.ninja (không phải chắc chắn mạnh nhất).</small></p>';
 const META_NOTE = '<p><small>Đội hình bản 19.1, chép ngày 4/12/2026 từ trang xếp hạng cộng đồng; meta đổi rất nhanh.</small></p>';
 
-const RANK_NOTE = '<p><small>Hạng lấy từ trang thống kê cộng đồng ngày 5/12/2026, mới có hạng S. Tướng khó mở thường được xếp cao vì chỉ ra ở đội đã mạnh.</small></p>';
+const RANK_NOTE = '<p><small>Hạng lấy từ trang thống kê cộng đồng ngày 5/12/2026, S mạnh nhất, C yếu nhất. Tướng khó mở thường được xếp cao vì chỉ ra ở đội đã mạnh.</small></p>';
 const SPECIAL_NOTE = '<p><small>Chỉ ghi hiệu ứng, chưa gồm chỉ số cộng thêm. Chép ngày 5/12/2026 từ nguồn cộng đồng.</small></p>';
 
 const table = (head, rows) => `<table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>` +
@@ -171,8 +171,11 @@ function render() {
   const match = (...parts) => !q || plain(parts.join(' ')).includes(q);
   let html = '';
   if (tab === 0) {
-    html = data.champions.filter(c => match(c.name, ...c.traits))
+    const shown = data.champions.filter(c => (!rankFilter || c.rank === rankFilter) && match(c.name, ...c.traits))
       .map(c => card(c.icon, c.name, champSub(c), '', go('c', c.name))).join('');
+    html = '<div class="filter">' + ['', 'S', 'A', 'B', 'C'].map(r =>
+      `<button data-rank="${r}" class="${rankFilter === r ? 'on' : ''}">${r ? 'Hạng ' + r : 'Tất cả'}</button>`).join('') +
+      '</div>' + (rankFilter ? RANK_NOTE : '') + (shown || 'Không có kết quả');
   } else if (tab === 1) {
     html = data.traits.filter(t => match(t.name, ...t.champions))
       .map(t => card(t.icon, t.name, traitSub(t), '', go('t', t.name))).join('');
@@ -259,6 +262,7 @@ $('list').onclick = e => {
   if (!b) return;
   if ('back' in b.dataset) return history.back();
   if (b.dataset.tier) tierFilter = Number(b.dataset.tier);
+  else if ('rank' in b.dataset) rankFilter = b.dataset.rank;
   else if (b.dataset.group) itemGroup = Number(b.dataset.group);
   else if (b.dataset.id) picked = picked.length < 2 ? [...picked, b.dataset.id] : [b.dataset.id];
   else picked = [];

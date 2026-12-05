@@ -42,8 +42,8 @@ if (process.argv[2]) {
   const RANK = require('../app/src/main/assets/www/rank19.js');
   TFT.rank(d, RANK);
   const ranked = [d.champions, d.recipes].map(l => l.filter(x => x.rank).length);
-  console.log('Hạng S: tướng', ranked[0], 'đồ', ranked[1]);
-  assert.deepStrictEqual(ranked, [RANK.champions.S.length, RANK.items.S.length]);
+  console.log('Đã xếp hạng: tướng', ranked[0], 'đồ', ranked[1]);
+  assert.deepStrictEqual(ranked, [RANK.champions, RANK.items].map(g => Object.values(g).flat().length));
   console.log('Đội meta:', d.meta.length, '/', COMPS.length);
   assert.strictEqual(d.meta.length, COMPS.length);
   if (raw.en.augments) assert(!d.noTiers, 'Bậc lõi khớp quá ít');

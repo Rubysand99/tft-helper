@@ -1,10 +1,7 @@
-// Xếp hạng bản 19.1, chép ngày 5/12/2026 qua Perplexity (tướng: tftcoach, mobalytics; đồ: gamercraft, tft.ninja).
-// Mới có hạng S. Bỏ Akali vì nguồn không nói là dạng nào.
+// Xếp hạng bản 19.1, chép ngày 5/12/2026 qua Perplexity (tướng: tftcoach; đồ: gamercraft).
+// Akali True Damage chưa xếp vì nguồn không ghi dạng.
 (function (root) {
-  const RANK19 = {
-    champions: { S: ['Sona', 'Rakan', 'Baron Nashor', 'Smeech', 'Nidalee', 'Nunu & Willump', 'Teemo', 'Rell', 'Dr. Mundo', 'Vi', 'Lee Sin', 'Twisted Fate', 'Garen'] },
-    items: { S: ["Thief's Gloves", "Sterak's Gage", 'Morellonomicon', 'Adaptive Helm', 'Crownguard', 'Red Buff', 'Void Staff', 'Evenshroud', 'Quicksilver', 'Edge of Night', 'Ionic Spark'] }
-  };
+  const RANK19 = {"champions": {"S": ["Sona", "Rakan", "Baron Nashor", "Smeech", "Nidalee", "Akali (K/DA)", "Nunu & Willump", "Teemo", "Rell", "Dr. Mundo", "Vi", "Lee Sin", "Twisted Fate", "Garen"], "A": ["Zeri", "Seraphine", "Tristana", "Miss Fortune", "Kobuko", "Lulu", "Evelynn", "Leona", "Vladimir", "Ahri", "Galio", "Thresh", "K'Sante", "Jhin", "Mel", "Malzahar", "Gwen", "Draven", "Pyke", "Aphelios", "Yuumi", "Vayne", "Graves", "Yorick", "Taliyah", "Gnar", "Zac"], "B": ["Ziggs", "Jax", "Janna", "Bard", "Lillia", "Ekko", "Neeko", "Nasus", "Swain", "Amumu", "Viego", "Yone", "Lucian", "Alune", "Aurora", "Tibbers", "Alistar", "Braum", "Shyvana", "Jinx", "Mordekaiser", "Syndra", "Kayle", "Olaf", "Annie", "Taric", "Locke", "Ashe"], "C": ["Gragas", "Wukong", "Xayah", "Kai'Sa", "Qiyana", "Renata Glasc", "Briar", "Yasuo", "Illaoi", "Samira", "Yunara", "Lux", "Kennen", "Katarina", "Elise", "Camille", "Kayn", "Senna", "Renekton", "Karthus", "Ezreal", "Sett", "Zoe", "Varus"]}, "items": {"S": ["Thief's Gloves", "Sterak's Gage", "Morellonomicon", "Adaptive Helm", "Crownguard", "Red Buff", "Void Staff", "Evenshroud", "Quicksilver", "Edge of Night", "Ionic Spark"], "A": ["Striker's Flail", "Steadfast Heart", "Protector's Vow", "Rabadon's Deathcap", "Deathblade", "Titan's Resolve", "Hextech Gunblade", "Nashor's Tooth", "Giant Slayer", "Archangel's Staff", "Bramble Vest", "Bloodthirster", "Blue Buff", "Hand of Justice", "Kraken's Fury", "Spirit Visage", "Sunfire Cape", "Last Whisper", "Jeweled Gauntlet", "Dragon's Claw", "Warmog's Armor"], "B": ["Spear of Shojin", "Infinity Edge", "Gargoyle Stoneplate", "Guinsoo's Rageblade"]}};
   if (typeof module !== 'undefined') module.exports = RANK19;
   else root.RANK19 = RANK19;
 })(this);
