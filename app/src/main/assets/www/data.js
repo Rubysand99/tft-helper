@@ -277,7 +277,19 @@
     return data;
   }
 
-  const api = { parse, parseDD, enrich, text, hash };
+  // Gắn hạng theo tên tiếng Anh cho tướng và đồ ghép
+  function rank(data, ranks) {
+    if (data.partial || !ranks) return data;
+    for (const [list, group] of [[data.champions, ranks.champions], [data.recipes, ranks.items]]) {
+      for (const [tier, names] of Object.entries(group)) {
+        const wanted = new Set(names.map(norm));
+        for (const x of list) if (wanted.has(x.key || norm(x.en || ''))) x.rank = tier;
+      }
+    }
+    return data;
+  }
+
+  const api = { parse, parseDD, enrich, rank, text, hash };
   if (typeof module !== 'undefined') module.exports = api;
   else root.TFT = api;
 })(this);

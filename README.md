@@ -14,6 +14,7 @@ Tên và ảnh lấy từ Data Dragon của Riot. Chỉ số, kỹ năng, tộc 
 Công thức và mô tả đồ ghép Mùa 19 nằm trong `items19.js`; `recipes.js` (Mùa 18) chỉ để dự phòng.
 Đội hình meta (`comps19.js`), bậc lõi (`augments19.js`) và kinh tế (`economy19.js`) cũng chép tay ngày 4/12/2026.
 Đồ Ánh Sáng và Tạo Tác nằm trong `special19.js` (chép ngày 5/12/2026).
+Hạng tướng và đồ nằm trong `rank19.js`.
 Hình ảnh cần mạng ở lần xem đầu.
 
 ## Phát triển

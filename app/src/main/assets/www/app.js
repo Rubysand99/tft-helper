@@ -20,7 +20,8 @@ const WAIT = 'Đang chờ nguồn dữ liệu cập nhật cho mùa mới.';
 const waiting = title => card('', title, WAIT);
 const traitSub = t => t.levels.length ? `Mốc ${t.levels.map(l => l.units).join(' / ')} · ${t.champions.length} tướng` : t.champions.join(', ');
 const recipeNames = r => r.from.map(id => (data.components.find(c => c.id === id) || {}).name).join(' + ');
-const champSub = c => [`${c.cost} vàng`, c.traits.join(', ')].filter(Boolean).join(' · ');
+const rankText = x => x.rank ? `Hạng ${x.rank}` : '';
+const champSub = c => [rankText(c), `${c.cost} vàng`, c.traits.join(', ')].filter(Boolean).join(' · ');
 const champRow = c => row(c.icon, c.name, champSub(c), go('c', c.name));
 const levelText = l => `(${l.units}) ${l.desc.replace(/^\(\d+\)\s*/, '')}`;
 const itemRows = c => Advice.build(data, c).items.map(({ item, reason }) =>
@@ -31,6 +32,7 @@ const SOURCE = '<p><small>Số liệu bản 19.1, chép ngày 4/12/2026 từ ngu
 const ITEM_NOTE = '<p><small>3 món được dùng nhiều nhất theo tft.ninja (không phải chắc chắn mạnh nhất).</small></p>';
 const META_NOTE = '<p><small>Đội hình bản 19.1, chép ngày 4/12/2026 từ trang xếp hạng cộng đồng; meta đổi rất nhanh.</small></p>';
 
+const RANK_NOTE = '<p><small>Hạng lấy từ trang thống kê cộng đồng ngày 5/12/2026, mới có hạng S. Tướng khó mở thường được xếp cao vì chỉ ra ở đội đã mạnh.</small></p>';
 const SPECIAL_NOTE = '<p><small>Chỉ ghi hiệu ứng, chưa gồm chỉ số cộng thêm. Chép ngày 5/12/2026 từ nguồn cộng đồng.</small></p>';
 
 const table = (head, rows) => `<table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>` +
@@ -79,7 +81,7 @@ const DETAILS = {
       ['Năng lượng', c.mana && c.mana.map(m => m == null ? '?' : m).join('/')]]
       .filter(x => x[1] != null).map(x => x.join(' ')).join(' · ');
     return card(c.icon, c.name, champSub(c), `${stats}\n\n${c.skill}: ${c.desc}`) +
-      SOURCE +
+      SOURCE + (c.rank ? RANK_NOTE : '') +
       box('Đồ nên dùng', `<b>${esc(build.name)}</b><small>${esc(build.why)}</small>${itemRows(c)}${ITEM_NOTE}`) +
       avoidBox(c) +
       box('Tộc hệ', c.traits.map(n => trait(n)).filter(Boolean)
@@ -108,8 +110,8 @@ const DETAILS = {
     }
     const r = data.recipes.find(x => x.id === key);
     const wanted = data.champions.filter(c => Advice.build(data, c).items.some(x => x.item.id === key));
-    return card(r.icon, r.name, recipeNames(r), r.desc || 'Công thức mượn từ Mùa 18, mô tả hiệu ứng đang chờ cập nhật.') +
-      (data.noItemDesc ? '' : SOURCE) +
+    return card(r.icon, r.name, [rankText(r), recipeNames(r)].filter(Boolean).join(' · '), r.desc || 'Công thức mượn từ Mùa 18, mô tả hiệu ứng đang chờ cập nhật.') +
+      (r.rank ? RANK_NOTE : '') + (data.noItemDesc ? '' : SOURCE) +
       (wanted.length ? box('Tướng hay dùng', wanted.map(champRow).join('')) : '');
   },
   m(key) {
@@ -199,7 +201,7 @@ function render() {
       <img src="${esc(c.icon)}" alt="${esc(c.name)}"></button>`).join('') + '</div>' +
       (picked.length ? `<button data-clear>Bỏ chọn: ${esc(picked.map(p => names[p]).join(' + '))}</button><p></p>` : '') +
       data.recipes.filter(r => fits(r) && match(r.name, ...r.from.map(f => names[f])))
-        .map(r => card(r.icon, r.name, recipeNames(r), '', go('i', r.id))).join('');
+        .map(r => card(r.icon, r.name, [rankText(r), recipeNames(r)].filter(Boolean).join(' · '), '', go('i', r.id))).join('');
     html = itemChips() + html;
     if (data.noItemDesc) html = '<p><small>Công thức mượn từ Mùa 18, có thể khác ở mùa này.</small></p>' + html;
     if (data.others && !picked.length) {
@@ -222,6 +224,7 @@ async function load() {
     if (!response.ok) throw new Error();
     const raw = await response.json();
     data = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19, ITEMS19, AUGMENTS19, COMPS19, SPECIAL19);
+    TFT.rank(data, RANK19);
     data.meta = data.meta || [];
     data.special = data.special || [];
     teams = data.partial ? [] : Advice.comps(data);
