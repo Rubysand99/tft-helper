@@ -29,7 +29,10 @@ if (process.argv[2]) {
   const ITEMS19 = require('../app/src/main/assets/www/items19.js');
   const AUG = require('../app/src/main/assets/www/augments19.js');
   const COMPS = require('../app/src/main/assets/www/comps19.js');
-  const d = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19, ITEMS19, AUG, COMPS);
+  const SPECIAL = require('../app/src/main/assets/www/special19.js');
+  const d = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19, ITEMS19, AUG, COMPS, SPECIAL);
+  console.log('Đồ đặc biệt:', d.special.map(g => `${g.group} ${g.items.length}/${Object.keys(SPECIAL[g.group]).length}`).join(', '));
+  assert(d.special.every(g => g.items.length === Object.keys(SPECIAL[g.group]).length), 'Đồ đặc biệt chưa khớp tên');
   const noTier = d.augments.filter(a => !a.tier);
   console.log('Lõi:', d.augments.length, 'chưa rõ bậc:', noTier.length, noTier.map(a => a.id).join(', '));
   console.log('Đội meta:', d.meta.length, '/', COMPS.length);

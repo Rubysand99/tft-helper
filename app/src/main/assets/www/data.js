@@ -199,7 +199,7 @@
   }
 
   // Ghép dữ liệu bổ sung (khoá theo tên tiếng Anh) vào dữ liệu Data Dragon tiếng Việt
-  function enrich(data, raw, extra, extraItems, augTiers, comps) {
+  function enrich(data, raw, extra, extraItems, augTiers, comps, specials) {
     data.noItemDesc = data.noTiers = true;
     if (!raw.en || data.set !== extra.set) return data;
     const english = n => {
@@ -239,6 +239,15 @@
       for (const i of data.others) delete i.from;
       data.noItemDesc = false;
     }
+    // Đồ Ánh Sáng và Tạo Tác: tách khỏi nhóm đồ khác, kèm mô tả
+    data.special = Object.entries(specials || {}).map(([group, list]) => ({
+      group,
+      items: Object.entries(list).map(([name, desc]) => find(name) && Object.assign(find(name), { desc, group }))
+        .filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'vi'))
+    }));
+    const special = new Set(data.special.flatMap(g => g.items));
+    data.others = data.others.filter(i => !special.has(i));
+
     for (const c of data.champions) {
       const form = (c.name.match(/\((.*)\)$/) || [])[1] || '';
       const more = champs.get(norm(champEn[c.id] + form));

@@ -1,6 +1,6 @@
 const TABS = ['Tướng', 'Tộc hệ', 'Đội hình', 'Ghép đồ', 'Lõi', 'Kinh tế'];
 const TIER = ['Khác', 'Bạc', 'Vàng', 'Kim Cương'];
-let data, teams, tab = 0, picked = [], tierFilter = 0, listScroll = 0;
+let data, teams, tab = 0, picked = [], tierFilter = 0, itemGroup = 0, listScroll = 0;
 
 const $ = id => document.getElementById(id);
 const plain = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
@@ -30,6 +30,8 @@ const NOTE = '<p><small>Gợi ý tự động theo vai trò và tộc hệ, khô
 const SOURCE = '<p><small>Số liệu bản 19.1, chép ngày 4/12/2026 từ nguồn cộng đồng; có thể sai hoặc đã đổi.</small></p>';
 const ITEM_NOTE = '<p><small>3 món được dùng nhiều nhất theo tft.ninja (không phải chắc chắn mạnh nhất).</small></p>';
 const META_NOTE = '<p><small>Đội hình bản 19.1, chép ngày 4/12/2026 từ trang xếp hạng cộng đồng; meta đổi rất nhanh.</small></p>';
+
+const SPECIAL_NOTE = '<p><small>Chỉ ghi hiệu ứng, chưa gồm chỉ số cộng thêm. Chép ngày 5/12/2026 từ nguồn cộng đồng.</small></p>';
 
 const table = (head, rows) => `<table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>` +
   rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') + '</table>';
@@ -82,6 +84,10 @@ const DETAILS = {
       (a.tier ? SOURCE : '');
   },
   i(key) {
+    const special = data.special.flatMap(g => g.items).find(x => x.id === key);
+    if (special) {
+      return card(special.icon, special.name, 'Trang bị ' + special.group, special.desc) + SPECIAL_NOTE;
+    }
     const r = data.recipes.find(x => x.id === key);
     const wanted = data.champions.filter(c => Advice.build(data, c).items.some(x => x.item.id === key));
     return card(r.icon, r.name, recipeNames(r), r.desc || 'Công thức mượn từ Mùa 18, mô tả hiệu ứng đang chờ cập nhật.') +
@@ -114,6 +120,12 @@ const DETAILS = {
       keyUnit('Chủ lực', d.carry) + keyUnit('Đỡ đòn chính', d.tank) + NOTE;
   }
 };
+
+function itemChips() {
+  if (!data.special.length) return '';
+  return '<div class="filter">' + ['Đồ ghép', ...data.special.map(g => g.group)].map((n, i) =>
+    `<button data-group="${i}" class="${itemGroup === i ? 'on' : ''}">${n}</button>`).join('') + '</div>';
+}
 
 function render() {
   [...$('tabs').children].forEach((b, i) => b.className = i === tab ? 'on' : '');
@@ -154,6 +166,9 @@ function render() {
       html = '<h3>Đội hình meta</h3>' + META_NOTE + meta.map(m => card(m.units[0].champion.icon, `${m.tier} · ${m.name}`,
         m.units.map(u => u.champion.name).join(', '), '', go('m', m.name))).join('') + html;
     }
+  } else if (tab === 3 && itemGroup && data.special[itemGroup - 1]) {
+    html = itemChips() + SPECIAL_NOTE + data.special[itemGroup - 1].items.filter(i => match(i.name, i.desc))
+      .map(i => card(i.icon, i.name, '', i.desc, go('i', i.id))).join('');
   } else if (tab === 3) {
     const names = Object.fromEntries(data.components.map(c => [c.id, c.name]));
     const fits = r => {
@@ -166,6 +181,7 @@ function render() {
       (picked.length ? `<button data-clear>Bỏ chọn: ${esc(picked.map(p => names[p]).join(' + '))}</button><p></p>` : '') +
       data.recipes.filter(r => fits(r) && match(r.name, ...r.from.map(f => names[f])))
         .map(r => card(r.icon, r.name, recipeNames(r), '', go('i', r.id))).join('');
+    html = itemChips() + html;
     if (data.noItemDesc) html = '<p><small>Công thức mượn từ Mùa 18, có thể khác ở mùa này.</small></p>' + html;
     if (data.others && !picked.length) {
       html += '<h3>Trang bị khác (chưa có mô tả)</h3>' +
@@ -186,8 +202,9 @@ async function load() {
     const response = await fetch('ddragon.json', { cache: 'no-store' });
     if (!response.ok) throw new Error();
     const raw = await response.json();
-    data = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19, ITEMS19, AUGMENTS19, COMPS19);
+    data = TFT.enrich(TFT.parseDD(raw, RECIPES), raw, SET19, ITEMS19, AUGMENTS19, COMPS19, SPECIAL19);
     data.meta = data.meta || [];
+    data.special = data.special || [];
     teams = data.partial ? [] : Advice.comps(data);
     $('title').textContent = 'TFT Mùa ' + data.set;
     render();
@@ -220,6 +237,7 @@ $('list').onclick = e => {
   if (!b) return;
   if ('back' in b.dataset) return history.back();
   if (b.dataset.tier) tierFilter = Number(b.dataset.tier);
+  else if (b.dataset.group) itemGroup = Number(b.dataset.group);
   else if (b.dataset.id) picked = picked.length < 2 ? [...picked, b.dataset.id] : [b.dataset.id];
   else picked = [];
   render();
