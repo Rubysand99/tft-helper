@@ -44,6 +44,13 @@ if (process.argv[2]) {
   const ranked = [d.champions, d.recipes].map(l => l.filter(x => x.rank).length);
   console.log('Đã xếp hạng: tướng', ranked[0], 'đồ', ranked[1]);
   assert.deepStrictEqual(ranked, [RANK.champions, RANK.items].map(g => Object.values(g).flat().length));
+  const first = d.meta[0], carry = first.units.find(u => u.carry);
+  const have = { champions: [carry.champion], items: carry.items[0].from.map(id => d.components.find(c => c.id === id)), augments: [] };
+  const best = Advice.suggest(d, have);
+  const mineResult = best.find(r => r.comp === first);
+  console.log('Gợi ý thử:', best.slice(0, 3).map(r => `${r.comp.name} ${r.score.toFixed(1)}`).join(' | '));
+  assert(mineResult.craft.length === 1 && mineResult.owned.length === 1 && !mineResult.parts.length);
+  assert.deepStrictEqual(Advice.suggest(d, { champions: [], items: [], augments: [] }), []);
   console.log('Đội meta:', d.meta.length, '/', COMPS.length);
   assert.strictEqual(d.meta.length, COMPS.length);
   if (raw.en.augments) assert(!d.noTiers, 'Bậc lõi khớp quá ít');

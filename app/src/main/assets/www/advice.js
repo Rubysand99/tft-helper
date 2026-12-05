@@ -179,7 +179,57 @@
     return data.augments.filter(a => a.en && wanted.includes(a.en.toLowerCase()));
   }
 
-  const api = { build, comps, avoid, augments };
+  // Chấm các đội meta theo thứ đang có: tướng, đồ (mảnh hoặc đã ghép), lõi
+  function suggest(data, have) {
+    const bonus = { S: 1, A: 0.5 };
+    return (data.meta || []).map(m => {
+      let score = 0;
+      const units = m.units.map(u => u.champion);
+      const owned = m.units.filter(u => have.champions.includes(u.champion));
+      for (const u of owned) score += u.carry ? 4 : u.items.length ? 3 : 2;
+      // Tướng giữ đồ đầu trận được nhắc trong lời khuyên của đội
+      const holders = have.champions.filter(c => !units.includes(c) && (m.early || '').includes(c.name));
+      score += holders.length * 2;
+
+      const pool = [...have.items];
+      const take = item => { const i = pool.indexOf(item); return i >= 0 && Boolean(pool.splice(i, 1)); };
+      // Chủ lực được ưu tiên nhận đồ trước
+      const wanted = [...m.units].sort((a, b) => b.carry - a.carry)
+        .flatMap(u => u.items.map(item => ({ item, unit: u.champion, weight: u.carry ? 3 : 2 })));
+      const ready = [], craft = [], parts = [];
+      let rest = wanted.filter(w => {
+        if (!take(w.item)) return true;
+        score += w.weight;
+        ready.push(w);
+        return false;
+      });
+      const component = id => data.components.find(c => c.id === id);
+      rest = rest.filter(w => {
+        const [a, b] = (w.item.from || []).map(component);
+        const copy = [...pool];
+        if (!a || !take(a)) return true;
+        if (!take(b)) { pool.splice(0, pool.length, ...copy); return true; }
+        score += w.weight;
+        craft.push(w);
+        return false;
+      });
+      for (const w of rest) {
+        const part = (w.item.from || []).map(component).find(c => pool.includes(c));
+        if (!part) continue;
+        take(part);
+        score += w.weight / 3;
+        parts.push(Object.assign({ part }, w));
+      }
+      const fits = augments(data, units);
+      const augs = have.augments.filter(a => fits.includes(a));
+      score += augs.length * 6;
+      const matched = score > 0;
+      const missing = m.units.filter(u => u.carry && !have.champions.includes(u.champion)).map(u => u.champion);
+      return { comp: m, score: score + (bonus[m.tier] || 0), matched, owned: owned.map(u => u.champion), holders, ready, craft, parts, augs, missing };
+    }).filter(r => r.matched).sort((a, b) => b.score - a.score);
+  }
+
+  const api = { build, comps, avoid, augments, suggest };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Advice = api;
 })(this);

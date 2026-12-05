@@ -1,4 +1,5 @@
-const TABS = ['Tướng', 'Tộc hệ', 'Đội hình', 'Ghép đồ', 'Lõi', 'Kinh tế'];
+const TABS = ['Tướng', 'Tộc hệ', 'Đội hình', 'Ghép đồ', 'Lõi', 'Kinh tế', 'Gợi ý'];
+const SUGGEST = 6;
 const TIER = ['Khác', 'Bạc', 'Vàng', 'Kim Cương'];
 let data, teams, tab = 0, picked = [], tierFilter = 0, rankFilter = '', itemGroup = 0, listScroll = 0;
 
@@ -148,8 +149,72 @@ function itemChips() {
     `<button data-group="${i}" class="${itemGroup === i ? 'on' : ''}">${n}</button>`).join('') + '</div>';
 }
 
+// Những thứ đang có trong trận, lưu theo mã để mở lại app vẫn còn
+let mine = { champions: [], items: [], augments: [] }, mineView = 0;
+try { Object.assign(mine, JSON.parse(localStorage.getItem('mine'))); } catch (e) { /* chưa lưu gì */ }
+const saveMine = () => { try { localStorage.setItem('mine', JSON.stringify(mine)); } catch (e) { /* bỏ qua */ } };
+
+const pools = () => ({
+  champions: data.champions,
+  items: [...data.components, ...data.recipes],
+  augments: data.augments
+});
+function having() {
+  const all = pools();
+  return Object.fromEntries(Object.entries(mine).map(([kind, ids]) =>
+    [kind, ids.map(id => all[kind].find(x => x.id === id)).filter(Boolean)]));
+}
+const tile = (kind, x) =>
+  `<button data-add="${kind}" data-key="${esc(x.id)}" class="${kind !== 'items' && mine[kind].includes(x.id) ? 'on' : ''}">
+  ${img(x.icon)}<span>${esc(x.name)}</span></button>`;
+const tiles = (kind, list) => `<div class="tiles">${list.map(x => tile(kind, x)).join('')}</div>`;
+
+function resultCard(r, i) {
+  const names = list => list.map(x => x.name).join(', ');
+  const lines = [
+    r.owned.length && `Tướng đã có: ${names(r.owned)}`,
+    r.holders.length && `Giữ đồ tạm được: ${names(r.holders)}`,
+    r.ready.length && `Đồ đã có: ${r.ready.map(w => `${w.item.name} → ${w.unit.name}`).join('; ')}`,
+    r.craft.length && `Ghép được ngay: ${r.craft.map(w => `${w.item.name} → ${w.unit.name}`).join('; ')}`,
+    r.parts.length && `Mảnh để dành: ${r.parts.map(w => `${w.part.name} (cho ${w.item.name})`).join('; ')}`,
+    r.augs.length && `Lõi hợp: ${names(r.augs)}`,
+    r.missing.length && `Cần tìm chủ lực: ${names(r.missing)}`
+  ].filter(Boolean);
+  return card(r.comp.units[0].champion.icon, `${i + 1}. ${r.comp.name}`, `Hạng ${r.comp.tier} · chạm để xem cách chơi`,
+    lines.join('\n'), go('m', r.comp.name));
+}
+
+function suggestView() {
+  const have = having(), results = Advice.suggest(data, have).slice(0, 5);
+  const chips = Object.entries(have).flatMap(([kind, list]) => list.map((x, i) =>
+    `<button data-drop="${kind}" data-at="${i}">${img(x.icon)}${esc(x.name)} ✕</button>`)).join('');
+  const views = ['Tướng', 'Đồ', 'Lõi', 'Kết quả'];
+  let html = '<div class="chips">' + (chips || '<small>Chưa chọn gì. Chạm vào tướng, đồ, lõi bạn đang có.</small>') + '</div>' +
+    (chips ? `<p><small>${results.length ? 'Đang hợp nhất: ' + esc(results[0].comp.name) : 'Chưa đội meta nào dùng những thứ này.'}</small></p>
+      <button data-reset>Trận mới (xoá hết)</button>` : '') +
+    '<div class="filter">' + views.map((n, i) => `<button data-view="${i}" class="${mineView === i ? 'on' : ''}">${n}</button>`).join('') + '</div>';
+  const q = plain($('search').value.trim());
+  const match = x => !q || plain(x.name).includes(q);
+  if (mineView === 0) {
+    const list = data.champions.filter(c => q ? match(c) : c.cost <= 3);
+    html += '<small>Đang hiện tướng 1–3 vàng; gõ tên để tìm tướng khác.</small>' +
+      (q ? tiles('champions', list) : [1, 2, 3].map(n => `<h3>${n} vàng</h3>` + tiles('champions', list.filter(c => c.cost === n))).join(''));
+  } else if (mineView === 1) {
+    html += '<h3>Mảnh đồ</h3>' + tiles('items', data.components.filter(match)) +
+      '<h3>Đồ đã ghép</h3>' + tiles('items', data.recipes.filter(match));
+  } else if (mineView === 2) {
+    const list = data.augments.filter(match);
+    html += q ? tiles('augments', list.slice(0, 60)) : '<p>Gõ tên lõi vào ô tìm kiếm ở trên (không dấu cũng được).</p>';
+    html += '<p><small>Chỉ lõi gắn với tộc hệ (Vòng Tròn, Vương Miện, Nhạc Hội) mới làm đổi kết quả.</small></p>';
+  } else {
+    html += results.length ? results.map(resultCard).join('') : '<p>Chọn thêm tướng hoặc đồ để có gợi ý.</p>';
+    html += '<p><small>Xếp theo số thứ khớp với đội meta, không phải tỉ lệ thắng. Đầu trận cứ giữ linh hoạt 2–3 hướng.</small></p>';
+  }
+  return html;
+}
+
 function render() {
-  [...$('tabs').children].forEach((b, i) => b.className = i === tab ? 'on' : '');
+  [...$('tabs').children].forEach(b => b.className = Number(b.dataset.i) === tab ? 'on' : '');
   const [type, encoded] = location.hash.slice(1).split('/');
   const detail = Boolean(data && DETAILS[type] && encoded);
   $('search').hidden = detail || tab === 5;
@@ -167,6 +232,10 @@ function render() {
     return;
   }
   if (!data) return;
+  if (tab === SUGGEST) {
+    $('list').innerHTML = data.partial ? waiting('Gợi ý đội hình') : suggestView();
+    return;
+  }
   const q = plain($('search').value.trim());
   const match = (...parts) => !q || plain(parts.join(' ')).includes(q);
   let html = '';
@@ -246,9 +315,11 @@ function onUpdated(ok) {
 
 TABS.forEach((name, i) => {
   const b = document.createElement('button');
+  b.dataset.i = i;
   b.textContent = name;
   b.onclick = () => { tab = i; $('search').value = ''; render(); scrollTo(0, 0); };
-  $('tabs').append(b);
+  if (i === SUGGEST) $('tabs').prepend(b);
+  else $('tabs').append(b);
 });
 $('search').oninput = render;
 $('list').onclick = e => {
@@ -261,6 +332,26 @@ $('list').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
   if ('back' in b.dataset) return history.back();
+  const d = b.dataset;
+  if (d.add || d.drop || 'reset' in d || d.view) {
+    if (d.add) {
+      const list = mine[d.add], at = list.indexOf(d.key);
+      // Đồ có thể có nhiều món giống nhau; tướng và lõi thì chạm lần nữa để bỏ
+      if (d.add !== 'items' && at >= 0) list.splice(at, 1);
+      else list.push(d.key);
+      $('search').value = '';
+    } else if (d.drop) {
+      mine[d.drop].splice(mine[d.drop].indexOf(having()[d.drop][Number(d.at)].id), 1);
+    } else if (d.view) {
+      mineView = Number(d.view);
+      $('search').value = '';
+    } else {
+      mine = { champions: [], items: [], augments: [] };
+      mineView = 0;
+    }
+    saveMine();
+    return render();
+  }
   if (b.dataset.tier) tierFilter = Number(b.dataset.tier);
   else if ('rank' in b.dataset) rankFilter = b.dataset.rank;
   else if (b.dataset.group) itemGroup = Number(b.dataset.group);

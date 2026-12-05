@@ -29,3 +29,10 @@ p { margin: 8px 0 0; white-space: pre-line }
 table { width: 100%; border-collapse: collapse; text-align: center; font-size: 14px }
 th, td { padding: 4px 2px; border-bottom: 1px solid #2c3350 }
 th { color: #9aa3c0; font-weight: normal }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 }
+.tiles button { padding: 6px 2px; font-size: 11px; line-height: 1.2; overflow-wrap: anywhere }
+.tiles img { width: 40px; height: 40px; border-radius: 6px; display: block; margin: 0 auto 4px }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px }
+.chips button { display: flex; gap: 6px; align-items: center; padding: 4px 8px; font-size: 13px }
+.chips img { width: 24px; height: 24px; border-radius: 4px }
+.filter { margin-top: 8px }
