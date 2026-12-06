@@ -121,6 +121,16 @@
       const target = main.levels.map(l => l.units).filter(n => n <= Math.min(distinct, 6)).pop();
       if (!target || target < 3) return null;
       for (const c of members) if (units.length < target) add(c);
+      // Cần một chủ lực 4–5 vàng: chọn tướng đánh sát thương hợp tộc hệ chính và các tướng đã có
+      if (!units.some(u => u.cost >= 4 && !isTank(u))) {
+        const pick = data.champions
+          .filter(c => c.cost >= 4 && c.cost <= 5 && !isTank(c) && !c.name.startsWith('Lux (') && !units.some(u => base(u) === base(c)))
+          .map(c => ({
+            c, s: activeTraits(data, [...units, c]).length * 4 + c.cost +
+              c.traits.filter(t => units.some(u => u.traits.includes(t))).length * 2 + (c.traits.includes(main.name) ? 3 : 0)
+          })).sort((a, b) => b.s - a.s)[0];
+        if (pick) add(pick.c);
+      }
       while (units.length < 8) {
         const needTank = units.filter(isTank).length < 3;
         const needCarry = units.filter(u => !isTank(u)).length < 4;
@@ -145,6 +155,17 @@
         tank: strongest(units.filter(isTank))
       };
     }).filter(Boolean);
+  }
+
+  // Đổi đội tự tạo sang dạng giống đội meta để chấm điểm chung trong tab Gợi ý
+  function autoMeta(data, teams) {
+    return teams.map(d => ({
+      name: `Đội ${d.name} (tự tạo)`, key: d.name, auto: true, tier: '', early: '',
+      units: d.units.map(c => ({
+        champion: c, carry: c === d.carry,
+        items: c === d.carry || c === d.tank ? build(data, c).items.map(x => x.item).filter(i => i.from) : []
+      }))
+    }));
   }
 
   // Đồ lệch vai trò, theo quy tắc chung
@@ -182,7 +203,7 @@
   // Chấm các đội meta theo thứ đang có: tướng, đồ (mảnh hoặc đã ghép), lõi
   function suggest(data, have) {
     const bonus = { S: 1, A: 0.5 };
-    return (data.meta || []).map(m => {
+    return [...(data.meta || []), ...(data.auto || [])].map(m => {
       let score = 0;
       const units = m.units.map(u => u.champion);
       const owned = m.units.filter(u => have.champions.includes(u.champion));
@@ -281,7 +302,7 @@
     return levels;
   }
 
-  const api = { build, comps, avoid, augments, suggest, plan };
+  const api = { build, comps, autoMeta, avoid, augments, suggest, plan };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Advice = api;
 })(this);

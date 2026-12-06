@@ -148,7 +148,7 @@ const DETAILS = {
     const d = teams.find(x => x.name === key);
     const keyUnit = (title, c) => c ? box(`${title}: ${c.name}`,
       champRow(c) + `<p>${esc(Advice.build(data, c).why)}</p>` + itemRows(c)) : '';
-    return card(trait(d.name).icon, 'Đội ' + d.name, '8 tướng',
+    return card(trait(d.name).icon, 'Đội ' + d.name, 'Tự tạo · 8 tướng',
       `Lấy tộc hệ ${d.name} làm trọng tâm, bù thêm hàng trước để đỡ đòn, chủ lực để gây sát thương và các tộc hệ phụ để có thêm hiệu ứng.`) +
       box('Đội hình', d.units.map(champRow).join('')) +
       planBox(d.units.map(c => ({ champion: c, carry: c === d.carry }))) +
@@ -211,8 +211,8 @@ function resultCard(r, i) {
     r.augs.length && `Lõi hợp: ${names(r.augs)}`,
     r.missing.length && `Cần tìm chủ lực: ${names(r.missing)}`
   ].filter(Boolean);
-  return card(r.comp.units[0].champion.icon, `${i + 1}. ${r.comp.name}`, `Hạng ${r.comp.tier} · chạm để xem cách chơi`,
-    lines.join('\n'), go('m', r.comp.name));
+  return card(r.comp.units[0].champion.icon, `${i + 1}. ${r.comp.name}`, r.comp.auto ? 'Tự tạo, chưa kiểm chứng · chạm để xem' : `Hạng ${r.comp.tier} · chạm để xem cách chơi`,
+    lines.join('\n'), r.comp.auto ? go('d', r.comp.key) : go('m', r.comp.name));
 }
 
 function suggestView() {
@@ -241,7 +241,7 @@ function suggestView() {
     html += '<p><small>Chỉ lõi gắn với tộc hệ (Vòng Tròn, Vương Miện, Nhạc Hội) mới làm đổi kết quả.</small></p>';
   } else {
     html += results.length ? results.map(resultCard).join('') : '<p>Chọn thêm tướng hoặc đồ để có gợi ý.</p>';
-    html += '<p><small>Xếp theo số thứ khớp với đội meta, không phải tỉ lệ thắng. Đầu trận cứ giữ linh hoạt 2–3 hướng.</small></p>';
+    html += '<p><small>Xếp theo số thứ khớp với đội meta và đội tự tạo, không phải tỉ lệ thắng. Đầu trận cứ giữ linh hoạt 2–3 hướng.</small></p>';
   }
   return html;
 }
@@ -285,8 +285,8 @@ function render() {
     html = waiting('Gợi ý đội hình');
   } else if (tab === 2) {
     html = teams.filter(d => match(d.name, ...d.units.map(u => u.name))).map(d => card(trait(d.name).icon, 'Đội ' + d.name,
-      d.units.map(u => u.name).join(', '), '', go('d', d.name))).join('');
-    if (html) html = '<h3>Gợi ý tự động theo tộc hệ</h3>' + NOTE + html;
+      'Tự tạo · ' + d.units.map(u => u.name).join(', '), '', go('d', d.name))).join('');
+    if (html) html = '<h3>Tự tạo theo tộc hệ (chưa kiểm chứng)</h3>' + NOTE + html;
     const meta = data.meta.filter(m => match(m.name, ...m.units.map(u => u.champion.name)));
     if (meta.length) {
       html = '<h3>Đội hình meta</h3>' + META_NOTE + meta.map(m => card(m.units[0].champion.icon, `${m.tier} · ${m.name}`,
@@ -333,6 +333,7 @@ async function load() {
     data.meta = data.meta || [];
     data.special = data.special || [];
     teams = data.partial ? [] : Advice.comps(data);
+    data.auto = Advice.autoMeta(data, teams);
     $('title').textContent = 'TFT Mùa ' + data.set;
     render();
   } catch (e) {

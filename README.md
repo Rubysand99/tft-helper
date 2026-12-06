@@ -16,6 +16,7 @@ Công thức và mô tả đồ ghép Mùa 19 nằm trong `items19.js`; `recipes
 Đồ Ánh Sáng và Tạo Tác nằm trong `special19.js` (chép ngày 5/12/2026).
 Hạng tướng và đồ nằm trong `rank19.js`.
 Tab **Gợi ý** xếp đội meta theo tướng, đồ, lõi bạn nhập tay; thứ hay chọn được đưa lên đầu.
+Đội tự tạo (ghi nhãn "tự tạo, chưa kiểm chứng") cũng được chấm điểm trong tab Gợi ý, ngay sau đội meta.
 Trang đội hình có phương án theo từng cấp, dựng tự động theo quy tắc.
 Hình ảnh cần mạng ở lần xem đầu.
 

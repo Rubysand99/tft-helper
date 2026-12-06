@@ -77,6 +77,15 @@ if (process.argv[2]) {
     console.log('Đồ không khớp:', [...new Set(d.champions.flatMap(c => (c.items || []).filter(x => !x.item).map(x => x.name)))].join(', '));
     const teams = Advice.comps(d);
     for (const t of teams) console.log('Đội', t.name, ':', t.units.map(u => u.name).join(', '));
+    const auto = Advice.autoMeta(d, teams);
+    assert.strictEqual(auto.length, teams.length);
+    console.log('Đội tự tạo có chủ lực 4–5 vàng:', teams.filter(t => t.units.some(u => u.cost >= 4 && !(u.role === 'tank'))).length, '/', teams.length);
+    const pick = auto.find(a => a.units.some(u => u.carry && u.items.length));
+    if (pick) {
+      const u = pick.units.find(x => x.carry && x.items.length);
+      const got = Advice.suggest(Object.assign({}, d, { meta: [], auto }), { champions: [u.champion], items: [], augments: [] });
+      assert(got.some(r => r.comp === pick), 'Gợi ý không thấy đội tự tạo');
+    }
     assert(!missing.length && described >= 45 && teams.length >= 10, 'Ghép dữ liệu Mùa 19 chưa khớp');
   }
   const count = {
