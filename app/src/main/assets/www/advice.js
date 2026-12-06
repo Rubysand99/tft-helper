@@ -245,7 +245,7 @@
       if (/Năng Lượng/.test(d) && ap) add(1.5, 'Giúp chủ lực phép dùng chiêu sớm');
       if (/Chí Mạng/.test(d)) add(1, 'Thêm chí mạng');
       if (/Hút Máu/.test(d)) add(1, 'Thêm hút máu');
-      if (tanks >= 3 && /(\d|%) ?(Giáp|Kháng Phép|Máu)/.test(d)) add(1.5, 'Đội có nhiều hàng trước');
+      if (tanks >= 3 && /(\d|%) ?(Giáp(?! Lưới)|Kháng Phép|Máu(?! Người))/.test(d)) add(1.5, 'Đội có nhiều hàng trước');
       if (RISKY.test(d)) s -= 6;
       return { aug: a, score: s, why: why.slice(0, 2).join('; ') };
     };
