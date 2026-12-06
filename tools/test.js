@@ -51,6 +51,14 @@ if (process.argv[2]) {
   console.log('Gợi ý thử:', best.slice(0, 3).map(r => `${r.comp.name} ${r.score.toFixed(1)}`).join(' | '));
   assert(mineResult.craft.length === 1 && mineResult.owned.length === 1 && !mineResult.parts.length);
   assert.deepStrictEqual(Advice.suggest(d, { champions: [], items: [], augments: [] }), []);
+  for (const m of d.meta) {
+    const levels = Advice.plan(d, m.units);
+    for (const p of levels) {
+      assert.strictEqual(p.units.length, p.level, `${m.name} cấp ${p.level} thiếu tướng`);
+      assert(p.level > 7 || p.units.every(u => u.champion.cost <= p.level - 3 || u.champion.cost <= 3));
+    }
+    console.log('Cấp', m.name, levels.map(p => `[${p.level}] ${p.units.map(u => u.champion.name + (u.temp ? '*' : '')).join(', ')}`).join(' '));
+  }
   console.log('Đội meta:', d.meta.length, '/', COMPS.length);
   assert.strictEqual(d.meta.length, COMPS.length);
   if (raw.en.augments) assert(!d.noTiers, 'Bậc lõi khớp quá ít');

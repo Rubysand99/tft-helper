@@ -69,6 +69,20 @@ function augmentBox(m) {
     '<small>Chọn theo tộc hệ và lối chơi, không dựa trên tỉ lệ thắng.</small>');
 }
 
+// Phương án đội hình ở từng cấp
+let planLevel = 6;
+function planBox(members) {
+  const levels = Advice.plan(data, members);
+  const p = levels.find(l => l.level === planLevel) || levels[levels.length - 1];
+  return box('Phương án theo cấp', '<div class="filter">' + levels.map(l =>
+      `<button data-level="${l.level}" class="${l === p ? 'on' : ''}">${l.level}</button>`).join('') + '</div>' +
+    p.units.map(({ champion: c, temp }) =>
+      row(c.icon, c.name, `${c.cost} vàng · ${temp ? 'giữ tạm, thay sau' : 'thuộc đội cuối'}`, go('c', c.name))).join('') +
+    (p.holders.length ? `<p>${esc('Giữ đồ tạm: ' + p.holders.map(h => `${h.holder.name} (cho ${h.unit.name})`).join('; '))}</p>` : '') +
+    (p.traits.length ? `<p>${esc('Tộc hệ bật: ' + p.traits.map(t => `${t.trait.name} (${t.count})`).join(', '))}</p>` : '') +
+    '<small>Dựng tự động theo giá tướng và tộc hệ, không phải số liệu thắng thua.</small>');
+}
+
 const DETAILS = {
   c(key) {
     const c = champion(key);
@@ -121,7 +135,7 @@ const DETAILS = {
     const counts = data.traits.map(t => ({ t, n: m.units.filter(u => u.champion.traits.includes(t.name)).length }))
       .filter(x => x.n > 1).sort((x, y) => y.n - x.n);
     return card(m.units[0].champion.icon, m.name, `Hạng ${m.tier}`, m.play) + META_NOTE +
-      box('Lên cấp', `<p>${esc(m.level)}</p>`) + box('Đầu trận', `<p>${esc(m.early)}</p>`) +
+      box('Lên cấp', `<p>${esc(m.level)}</p>`) + box('Đầu trận', `<p>${esc(m.early)}</p>`) + planBox(m.units) +
       box('Chủ lực và tướng cầm đồ', m.units.filter(u => u.items.length).map(u =>
         champRow(u.champion) + (u.carry ? '<small>Chủ lực</small>' : '') +
         u.items.map(i => row(i.icon, i.name, i.from ? recipeNames(i) : '', i.from ? go('i', i.id) : '')).join('')).join('')) +
@@ -137,6 +151,7 @@ const DETAILS = {
     return card(trait(d.name).icon, 'Đội ' + d.name, '8 tướng',
       `Lấy tộc hệ ${d.name} làm trọng tâm, bù thêm hàng trước để đỡ đòn, chủ lực để gây sát thương và các tộc hệ phụ để có thêm hiệu ứng.`) +
       box('Đội hình', d.units.map(champRow).join('')) +
+      planBox(d.units.map(c => ({ champion: c, carry: c === d.carry }))) +
       box('Tộc hệ được kích hoạt', d.traits.map(({ trait: t, count, level }) =>
         row(t.icon, `${t.name} (${count})`, level.desc ? levelText(level) : t.desc, go('t', t.name))).join('')) +
       keyUnit('Chủ lực', d.carry) + keyUnit('Đỡ đòn chính', d.tank) + NOTE;
@@ -153,6 +168,22 @@ function itemChips() {
 let mine = { champions: [], items: [], augments: [] }, mineView = 0;
 try { Object.assign(mine, JSON.parse(localStorage.getItem('mine'))); } catch (e) { /* chưa lưu gì */ }
 const saveMine = () => { try { localStorage.setItem('mine', JSON.stringify(mine)); } catch (e) { /* bỏ qua */ } };
+
+// Số lần đã chọn, giữ qua các trận để đưa thứ hay chọn lên đầu
+let used = { champions: {}, items: {} };
+try { Object.assign(used, JSON.parse(localStorage.getItem('used'))); } catch (e) { /* chưa lưu gì */ }
+const saveUsed = () => { try { localStorage.setItem('used', JSON.stringify(used)); } catch (e) { /* bỏ qua */ } };
+
+// Xếp theo số lần bạn chọn, bằng nhau thì theo số lần xuất hiện trong đội meta
+function favorites(kind, list) {
+  const meta = x => data.meta.flatMap(m => m.units).reduce((n, u) =>
+    n + (kind === 'champions' ? Number(u.champion === x) : u.items.filter(i => i === x).length), 0);
+  return list.map(x => ({ x, mine: used[kind][x.id] || 0, meta: meta(x) }))
+    .filter(r => r.mine || r.meta)
+    .sort((a, b) => b.mine - a.mine || b.meta - a.meta)
+    .slice(0, 8).map(r => r.x);
+}
+const favoriteTiles = (kind, list) => `<h3>Hay chọn</h3>` + tiles(kind, favorites(kind, list));
 
 const pools = () => ({
   champions: data.champions,
@@ -197,10 +228,12 @@ function suggestView() {
   const match = x => !q || plain(x.name).includes(q);
   if (mineView === 0) {
     const list = data.champions.filter(c => q ? match(c) : c.cost <= 3);
-    html += '<small>Đang hiện tướng 1–3 vàng; gõ tên để tìm tướng khác.</small>' +
+    html += (q ? '' : favoriteTiles('champions', data.champions)) +
+      '<small>Bên dưới là tướng 1–3 vàng; gõ tên để tìm tướng khác.</small>' +
       (q ? tiles('champions', list) : [1, 2, 3].map(n => `<h3>${n} vàng</h3>` + tiles('champions', list.filter(c => c.cost === n))).join(''));
   } else if (mineView === 1) {
     html += '<h3>Mảnh đồ</h3>' + tiles('items', data.components.filter(match)) +
+      (q ? '' : favoriteTiles('items', data.recipes)) +
       '<h3>Đồ đã ghép</h3>' + tiles('items', data.recipes.filter(match));
   } else if (mineView === 2) {
     const list = data.augments.filter(match);
@@ -339,6 +372,10 @@ $('list').onclick = e => {
       // Đồ có thể có nhiều món giống nhau; tướng và lõi thì chạm lần nữa để bỏ
       if (d.add !== 'items' && at >= 0) list.splice(at, 1);
       else list.push(d.key);
+      if (used[d.add] && (d.add === 'items' || at < 0)) {
+        used[d.add][d.key] = (used[d.add][d.key] || 0) + 1;
+        saveUsed();
+      }
       $('search').value = '';
     } else if (d.drop) {
       mine[d.drop].splice(mine[d.drop].indexOf(having()[d.drop][Number(d.at)].id), 1);
@@ -352,7 +389,8 @@ $('list').onclick = e => {
     saveMine();
     return render();
   }
-  if (b.dataset.tier) tierFilter = Number(b.dataset.tier);
+  if (b.dataset.level) planLevel = Number(b.dataset.level);
+  else if (b.dataset.tier) tierFilter = Number(b.dataset.tier);
   else if ('rank' in b.dataset) rankFilter = b.dataset.rank;
   else if (b.dataset.group) itemGroup = Number(b.dataset.group);
   else if (b.dataset.id) picked = picked.length < 2 ? [...picked, b.dataset.id] : [b.dataset.id];

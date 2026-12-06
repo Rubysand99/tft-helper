@@ -229,7 +229,59 @@
     }).filter(r => r.matched).sort((a, b) => b.score - a.score);
   }
 
-  const api = { build, comps, avoid, augments, suggest };
+  // Đội tạm theo từng cấp, dựng theo quy tắc: giá tướng tối đa của đội chính và của tướng giữ tạm
+  const CAPS = { 4: [2, 2], 5: [3, 3], 6: [3, 3], 7: [4, 4], 8: [7, 4], 9: [7, 5], 10: [7, 5] };
+
+  // Tướng mở khoá cần đủ cấp mới có
+  const MIN_LEVEL = { Smeech: 9, Rakan: 8, Sona: 10 };
+
+  // members: [{ champion, carry, items }] của đội hình cuối
+  function plan(data, members) {
+    const top = Math.max(8, Math.min(members.length, 10));
+    const final = members.map(m => m.champion);
+    const goal = new Set(final.flatMap(c => c.traits));
+    const levels = [];
+    for (let level = 4; level <= top; level++) {
+      const [core, filler] = CAPS[level];
+      const units = [];
+      const free = c => !units.some(u => base(u) === base(c));
+      while (units.length < level) {
+        const before = activeTraits(data, units).length;
+        const needTank = units.filter(isTank).length < Math.floor(level / 2);
+        const score = c => {
+          const m = members.find(x => x.champion === c);
+          return (m ? 100 + (m.carry ? 30 : 0) + (m.items && m.items.length ? 15 : 0) : 0) +
+            (activeTraits(data, [...units, c]).length - before) * 8 +
+            c.traits.filter(t => goal.has(t)).length * 3 +
+            (isTank(c) === needTank ? 5 : 0) + c.cost;
+        };
+        let best, bestScore = -1;
+        for (const c of data.champions) {
+          const mine = final.includes(c);
+          if (!free(c) || c.cost > (mine ? core : filler) || level < (MIN_LEVEL[c.name] || 0) || (!mine && c.name.startsWith('Lux ('))) continue;
+          const s = score(c);
+          if (s > bestScore) { best = c; bestScore = s; }
+        }
+        if (!best) break;
+        units.push(best);
+      }
+      // Chủ lực chưa lên sân thì nhờ tướng tạm cùng vai trò giữ đồ
+      const spare = units.filter(c => !final.includes(c));
+      const holders = [];
+      for (const m of members) {
+        if (!m.items || !m.items.length || units.includes(m.champion)) continue;
+        const i = spare.findIndex(c => c.role === m.champion.role);
+        if (i >= 0) holders.push({ holder: spare.splice(i, 1)[0], unit: m.champion });
+      }
+      levels.push({
+        level, holders, traits: activeTraits(data, units),
+        units: units.sort((a, b) => a.cost - b.cost).map(c => ({ champion: c, temp: !final.includes(c) }))
+      });
+    }
+    return levels;
+  }
+
+  const api = { build, comps, avoid, augments, suggest, plan };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Advice = api;
 })(this);
