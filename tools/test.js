@@ -77,6 +77,12 @@ if (process.argv[2]) {
     console.log('Đồ không khớp:', [...new Set(d.champions.flatMap(c => (c.items || []).filter(x => !x.item).map(x => x.name)))].join(', '));
     const teams = Advice.comps(d);
     for (const t of teams) console.log('Đội', t.name, ':', t.units.map(u => u.name).join(', '));
+    for (const m of d.meta) {
+      const out = Advice.rankAugments(d, m);
+      console.log('Lõi nên lấy', m.name, ':', [1, 2, 3].map(t => out[t].map(r => r.aug.en).join(', ')).join(' | '));
+      assert([1, 2, 3].every(t => out[t].every((r, i) => r.aug.tier === t && (!i || out[t][i - 1].score >= r.score))) &&
+        [1, 2, 3].some(t => out[t].length), 'Xếp hạng lõi sai ở ' + m.name);
+    }
     const auto = Advice.autoMeta(d, teams);
     assert.strictEqual(auto.length, teams.length);
     console.log('Đội tự tạo có chủ lực 4–5 vàng:', teams.filter(t => t.units.some(u => u.cost >= 4 && !(u.role === 'tank'))).length, '/', teams.length);

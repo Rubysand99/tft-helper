@@ -83,6 +83,16 @@ function planBox(members) {
     '<small>Dựng tự động theo giá tướng và tộc hệ, không phải số liệu thắng thua.</small>');
 }
 
+// Xếp hạng lõi nên lấy theo bậc cho một đội
+function rankBox(m) {
+  const out = Advice.rankAugments(data, m);
+  const rows = [1, 2, 3].map(t => `<b>Lõi ${TIER[t]}</b>` + (out[t].length ?
+    out[t].map(r => row(r.aug.icon, `${out[t].indexOf(r) + 1}. ${r.aug.name}`, r.why, go('a', r.aug.id))).join('') :
+    '<small>Chưa có lõi nào thật hợp.</small>')).join('<p></p>');
+  return box('Lõi nên lấy theo bậc', rows +
+    '<small>Xếp theo quy tắc từ mô tả lõi, lối chơi và đồ của chủ lực, không phải tỉ lệ thắng. Thứ tự là mức hợp đội, chưa tính lõi khác bạn đang có.</small>');
+}
+
 const DETAILS = {
   c(key) {
     const c = champion(key);
@@ -139,7 +149,7 @@ const DETAILS = {
       box('Chủ lực và tướng cầm đồ', m.units.filter(u => u.items.length).map(u =>
         champRow(u.champion) + (u.carry ? '<small>Chủ lực</small>' : '') +
         u.items.map(i => row(i.icon, i.name, i.from ? recipeNames(i) : '', i.from ? go('i', i.id) : '')).join('')).join('')) +
-      augmentBox(m) +
+      augmentBox(m) + rankBox(m) +
       box('Cả đội', m.units.map(u => champRow(u.champion)).join('')) +
       box('Tộc hệ (chưa tính Ấn)', counts.map(({ t, n }) => row(t.icon, `${t.name} (${n})`, '', go('t', t.name))).join('')) +
       box('Điểm mạnh', `<p>${esc(m.good)}</p>`) + box('Điểm yếu', `<p>${esc(m.bad)}</p>`);
@@ -154,6 +164,7 @@ const DETAILS = {
       planBox(d.units.map(c => ({ champion: c, carry: c === d.carry }))) +
       box('Tộc hệ được kích hoạt', d.traits.map(({ trait: t, count, level }) =>
         row(t.icon, `${t.name} (${count})`, level.desc ? levelText(level) : t.desc, go('t', t.name))).join('')) +
+      rankBox(Advice.autoMeta(data, [d])[0]) +
       keyUnit('Chủ lực', d.carry) + keyUnit('Đỡ đòn chính', d.tank) + NOTE;
   }
 };
@@ -209,6 +220,11 @@ function resultCard(r, i) {
     r.craft.length && `Ghép được ngay: ${r.craft.map(w => `${w.item.name} → ${w.unit.name}`).join('; ')}`,
     r.parts.length && `Mảnh để dành: ${r.parts.map(w => `${w.part.name} (cho ${w.item.name})`).join('; ')}`,
     r.augs.length && `Lõi hợp: ${names(r.augs)}`,
+    (() => {
+      const top = Advice.rankAugments(data, r.comp);
+      const parts = [1, 2, 3].filter(t => top[t].length).map(t => `${TIER[t]}: ${top[t].slice(0, 2).map(x => x.aug.name).join(', ')}`);
+      return parts.length && `Lõi nên lấy: ${parts.join(' · ')}`;
+    })(),
     r.missing.length && `Cần tìm chủ lực: ${names(r.missing)}`
   ].filter(Boolean);
   return card(r.comp.units[0].champion.icon, `${i + 1}. ${r.comp.name}`, r.comp.auto ? 'Tự tạo, chưa kiểm chứng · chạm để xem' : `Hạng ${r.comp.tier} · chạm để xem cách chơi`,

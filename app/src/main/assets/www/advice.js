@@ -200,6 +200,68 @@
     return data.augments.filter(a => a.en && wanted.includes(a.en.toLowerCase()));
   }
 
+  // Lõi gây hại hoặc rất kén lối chơi
+  const RISKY = /Mất đi|không thể|Vô hiệu hóa|chỉ được triển khai|không còn lợi tức|không thể chọn/i;
+  const STYLES = [[/xoay lại|cầm cự/, 'reroll'], [/lên 8/, 'fast8'], [/lên 9|lên cấp/, 'level']];
+
+  // Xếp lõi nên lấy theo từng bậc cho một đội (dạng đội meta). Dựa trên mô tả lõi, lối chơi và đồ của chủ lực
+  function rankAugments(data, comp) {
+    const style = (STYLES.find(([re]) => re.test(comp.name)) || [0, 'normal'])[1];
+    const carries = comp.units.filter(u => u.carry);
+    const isAp = c => /^ap/.test(c.role || ''), isAd = c => /^ad/.test(c.role || '');
+    const ap = carries.some(u => isAp(u.champion)), ad = carries.some(u => isAd(u.champion));
+    const tanks = comp.units.filter(u => isTank(u.champion)).length;
+    const need = new Set(carries.flatMap(u => u.items.flatMap(i => i.from || []))
+      .map(id => (data.components.find(c => c.id === id) || {}).name).filter(Boolean));
+    const costs = {};
+    for (const u of comp.units) costs[u.champion.cost] = (costs[u.champion.cost] || 0) + 1;
+    const carryCost = new Set(carries.map(u => u.champion.cost));
+    const trait = new Set(augments(data, comp.units.map(u => u.champion)).map(a => a.id));
+    const econ = { level: 3, fast8: 2, reroll: 1, normal: 1 }[style];
+    const roll = { reroll: 4, fast8: 2, level: 0.5, normal: 1 }[style];
+
+    const score = a => {
+      const d = a.desc || '', why = [];
+      let s = 0;
+      const add = (n, text) => { s += n; if (n > 0 && text) why.push(text); };
+      if (trait.has(a.id)) add(12, 'Ấn hoặc nhiệm vụ của tộc hệ chính');
+      const parts = [...need].filter(n => d.includes(n));
+      if (parts.length) add(Math.min(6, parts.length * 4), `Cho thêm ${parts.join(', ')} để ghép đồ chủ lực`);
+      if (/trang bị (hoàn chỉnh|thành phần)/.test(d)) add(1.5, 'Thêm đồ cho chủ lực');
+      if (/lượt đổi/.test(d)) add(roll, style === 'reroll' ? 'Đội xoay lại cần nhiều lượt đổi' : 'Thêm lượt đổi cửa hàng');
+      if (/Nhận \d+ vàng|\d+ XP|lợi tức|Tích trữ vàng/.test(d)) add(econ, style === 'level' ? 'Đội lên cấp cần vàng và kinh nghiệm' : 'Thêm vàng hoặc kinh nghiệm');
+      const unit = d.match(/tướng (\d) vàng/);
+      if (unit && !/Mất đi/.test(d)) {
+        const c = Number(unit[1]);
+        if (carryCost.has(c)) add(3, `Cho tướng ${c} vàng, cùng giá với chủ lực`);
+        else if (costs[c] >= 2) add(1.5, `Cho tướng ${c} vàng, đội đang dùng`);
+      }
+      if (/Sức Mạnh Phép Thuật/.test(d) && ap) add(2.5, 'Tăng sức mạnh phép cho chủ lực phép');
+      if (/Sức Mạnh Công Kích/.test(d) && ad) add(2.5, 'Tăng sức mạnh công kích cho chủ lực vật lý');
+      if (/Sức Mạnh Công Kích/.test(d) && !/Sức Mạnh Phép Thuật/.test(d) && !ad) s -= 2;
+      if (/Sức Mạnh Phép Thuật/.test(d) && !/Sức Mạnh Công Kích/.test(d) && !ap) s -= 2;
+      if (/Khuếch Đại Sát Thương/.test(d)) add(2, 'Tăng sát thương cả đội');
+      if (/Tốc Độ Đánh/.test(d) && ad) add(1.5, 'Hợp chủ lực đánh thường');
+      if (/Năng Lượng/.test(d) && ap) add(1.5, 'Giúp chủ lực phép dùng chiêu sớm');
+      if (/Chí Mạng/.test(d)) add(1, 'Thêm chí mạng');
+      if (/Hút Máu/.test(d)) add(1, 'Thêm hút máu');
+      if (tanks >= 3 && /(\d|%) ?(Giáp|Kháng Phép|Máu)/.test(d)) add(1.5, 'Đội có nhiều hàng trước');
+      if (RISKY.test(d)) s -= 6;
+      return { aug: a, score: s, why: why.slice(0, 2).join('; ') };
+    };
+    // Bản có dấu + gộp chung một nhóm, chỉ giữ bản điểm cao nhất
+    const best = new Map();
+    for (const r of data.augments.filter(a => a.tier).map(score)) {
+      const key = r.aug.tier + (r.aug.en || r.aug.name).replace(/\++$/, '');
+      if (!best.has(key) || best.get(key).score < r.score) best.set(key, r);
+    }
+    const out = { 1: [], 2: [], 3: [] };
+    for (const r of [...best.values()].sort((a, b) => b.score - a.score)) {
+      if (r.score >= 2 && out[r.aug.tier] && out[r.aug.tier].length < 5) out[r.aug.tier].push(r);
+    }
+    return out;
+  }
+
   // Chấm các đội meta theo thứ đang có: tướng, đồ (mảnh hoặc đã ghép), lõi
   function suggest(data, have) {
     const bonus = { S: 1, A: 0.5 };
@@ -302,7 +364,7 @@
     return levels;
   }
 
-  const api = { build, comps, autoMeta, avoid, augments, suggest, plan };
+  const api = { build, comps, autoMeta, rankAugments, avoid, augments, suggest, plan };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Advice = api;
 })(this);
